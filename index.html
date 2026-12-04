@@ -56,9 +56,10 @@
           <div class="research-summary">
             <p class="status">CVPR 2027 · Under review</p>
             <h3>Multi-EVT: Multi-Agent Embodied Visual Tracking</h3>
-            <p class="entry-meta">Core Contributor · Apr. 2026 – Nov. 2026</p>
-            <p>A research project on coordinating a drone and a quadruped robot to follow the same language-specified target. Complementary viewpoints help the agents sustain tracking and recover when one agent loses sight of the target.</p>
-            <p class="research-scale">Contributed to the data pipeline behind MultiEVT-Bench.</p>
+            <p class="entry-meta">Co-first Author · Apr. 2026 – Nov. 2026</p>
+            <p>Developed <strong>MultiTracker</strong>, an imitation learning framework for language-guided tracking with a drone and a quadruped robot. <strong>Multi-Level Perceptual Reasoning (MLPR)</strong> separates individual perception from collaborative reasoning, combining Qwen3 (0.6B/4B), frozen DINOv3 and SigLIP features, observation history, and spatial relationships.</p>
+            <p><strong>Multi-Agent Trajectory Policy (MATP)</strong> separates independent tracking from cooperative planning, switching between Self-Agent Policy and Cooperative Policy according to target visibility to support target reacquisition.</p>
+            <p class="research-scale">MultiEVT-Bench: paired observations, poses, target boxes, and visibility labels collected in UnrealZoo.</p>
             <dl class="research-metrics" aria-label="Benchmark overview"><div><dt>Scenes</dt><dd>41</dd></div><div><dt>Tracking samples</dt><dd>2.6M</dd></div><div><dt>Robot platforms</dt><dd>Aerial + ground</dd></div></dl>
           </div>
           <div class="research-gallery">
@@ -78,10 +79,10 @@
         </div>
         <div class="contributions"><h4>My contributions</h4>
           <ul>
-            <li><strong>Baseline reproduction.</strong> Reproduced OpenTrackVLA and established the pipeline from visual and language inputs to predicted motion trajectories.</li>
-            <li><strong>Simulation and data.</strong> Built a dual-agent collection and processing pipeline in UnrealZoo, including inverse-kinematics setup, paired views, poses, target bounding boxes, visibility labels, and data quality checks.</li>
-            <li><strong>Cooperative reasoning.</strong> Designed and evaluated collaboration modules using Qwen3 backbones with frozen DINOv3 and SigLIP features, incorporating observation history, robot poses, and relative spatial relationships.</li>
-            <li><strong>Evaluation.</strong> Ran baseline comparisons, ablation studies, and closed-loop evaluations to examine cooperative perception, trajectory policies, and curriculum training.</li>
+            <li><strong>Cooperative module design.</strong> Designed and implemented collaborative perception and reasoning with Qwen3, DINOv3, and SigLIP. Integrated observation history, robot poses, and relative spatial relationships to support independent tracking and recovery after target loss.</li>
+            <li><strong>Simulation &amp; data construction.</strong> Built the UnrealZoo dual-agent collection and processing pipeline, configured drone and quadruped kinematics and inverse kinematics, and organized paired views, poses, target boxes, and visibility labels. Implemented training sample generation and quality checks for the 41-scene, 2.6M-sample benchmark.</li>
+            <li><strong>VLA baseline adaptation.</strong> Reproduced OpenTrackVLA (om-ai-lab) and established the complete pipeline from visual–language inputs to motion trajectory prediction as a baseline for aerial–ground cooperative tracking.</li>
+            <li><strong>Training &amp; performance validation.</strong> Conducted model training and closed-loop evaluation, compared TrackVLA, Uni-NaVid, OAVAT, and OpenVLA, and performed cooperative-module ablations to analyze the effects of perception, trajectory policies, and curriculum training on sustained tracking and target reacquisition.</li>
           </ul>
         </div>
       </article>
@@ -90,7 +91,13 @@
       <div class="section-heading"><h2 id="projects-title">Robotics Projects</h2><span>From mechanisms to intelligent systems</span></div>
       <article class="project">
         <a class="image-link project-photo" href="assets/underwater-robot.png" data-caption="Bio-inspired underwater exploration robot prototype" aria-label="Enlarge the underwater robot photograph"><img class="project-image" src="assets/underwater-robot.png" alt="Photograph of the underwater robot prototype showing its internal motor, side fins, and tail mechanism" width="456" height="303" loading="lazy"></a>
-        <div><h3>Bio-inspired Underwater Exploration Robot</h3><p class="entry-meta">Core Member · Provincial Undergraduate Innovation Project<br>Feb. 2024 – Jul. 2025</p><p>Designed and iterated the mechanical structure of a compact, multi-mode underwater robot inspired by the vampire squid. My work covered a tail cam-linkage mechanism, dual-servo side fins, and a lead-screw buoyancy mechanism for diving, surfacing, forward motion, and turning.</p><p class="project-outcome">Outcome: one granted utility model patent.</p>
+        <div><h3>Bio-inspired Underwater Exploration Robot</h3><p class="entry-meta">Core Member · Provincial Undergraduate Innovation Project<br>Feb. 2024 – Jul. 2025</p><p>A compact robot inspired by the vampire squid, combining a <strong>tail cam-linkage mechanism</strong>, <strong>dual-servo side fins</strong>, and a <strong>lead-screw buoyancy mechanism</strong> for surfacing, diving, accelerated forward motion, and turning.</p>
+          <h4 class="project-contribution-title">My contributions</h4>
+          <ul class="project-contributions">
+            <li><strong>Mechanical modeling &amp; assembly.</strong> Created and iterated 3D mechanical models, planned the layout of the tail, side fins, and buoyancy mechanism, and developed the assembly design for the body and motion mechanisms.</li>
+            <li><strong>Engineering drawings &amp; refinement.</strong> Produced engineering drawings and refined the mechanisms for surfacing, diving, forward propulsion, and turning to support multiple modes of underwater motion.</li>
+          </ul>
+          <p class="project-outcome">Outcome: co-inventor of one granted utility model patent (CN 223086272 U, Jul. 2025).</p>
           <a class="patent-link image-link" href="assets/underwater-patent.png" data-caption="Utility model patent certificate · CN 223086272 U · Granted July 11, 2025" aria-label="View the utility model patent certificate">
             <img src="assets/underwater-patent.png" alt="Chinese utility model patent certificate naming Dengtao Hu as a co-inventor of the underwater robot" width="1268" height="1793" loading="lazy">
             <span><strong>Utility Model Patent</strong><span class="patent-meta">CN 223086272 U · Granted Jul. 2025</span><span class="view-label">View certificate</span></span>
@@ -99,7 +106,12 @@
       </article>
       <article class="project">
         <a class="image-link project-photo" href="assets/volleyball-robot.png" data-caption="Autonomous volleyball robot during an outdoor demonstration" aria-label="Enlarge the volleyball robot photograph"><img class="project-image" src="assets/volleyball-robot.png" alt="Photograph of the robot with a volleyball above its ball-handling platform during an outdoor demonstration" width="483" height="296" loading="lazy"></a>
-        <div><h3>Autonomous Volleyball Robot</h3><p class="entry-meta">Core Mechanical Team Member · Action Lab, Northeastern University<br>Jul. 2023 – Oct. 2023</p><p>Designed, modeled, and fabricated a Delta parallel ball-handling mechanism and a three-wheel omnidirectional chassis for the Liaoning Provincial Robot Competition. The team integrated stereo depth perception and reinforcement learning for continuous autonomous ball handling; my responsibility was the mechanical platform.</p>
+        <div><h3>Autonomous Volleyball Robot</h3><p class="entry-meta">Core Mechanical Team Member · Action Lab, Northeastern University<br>Jul. 2023 – Oct. 2023</p><p>A robot for the Liaoning Provincial Robot Competition, combining a <strong>Delta parallel ball-handling mechanism</strong> and a <strong>three-wheel omnidirectional chassis</strong>. The team integrated stereo depth perception and reinforcement learning for continuous autonomous ball handling.</p>
+          <h4 class="project-contribution-title">My contributions</h4>
+          <ul class="project-contributions">
+            <li><strong>Ball-handling mechanism.</strong> Designed, modeled, and fabricated the Delta parallel mechanism, including the end effector and supporting structure, and completed its mechanical assembly for continuous ball handling.</li>
+            <li><strong>Omnidirectional chassis.</strong> Modeled and fabricated the three-wheel chassis and integrated it with the ball-handling mechanism, providing the physical robot platform for the team's visual perception and reinforcement learning policies.</li>
+          </ul>
           <a class="model-launch" href="assets/models/volleyball-robot.glb" data-model-preview data-model-title="Volleyball Robot" data-model-alt="Three-dimensional CAD assembly of Dengtao Hu’s volleyball robot" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10v10M3 7l9 5 9-5M7.5 4.5l9 5"/></svg>View 3D model</a>
         </div>
       </article>
