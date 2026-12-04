@@ -18,8 +18,8 @@
     })();
   </script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261204-inspection">
-  <script src="script.js?v=20261204-inspection" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261204-album">
+  <script src="script.js?v=20261204-album" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -104,19 +104,30 @@
         </div>
       </article>
       <article class="project graduation-project" id="inspection-robot">
-        <div class="inspection-gallery">
+        <details class="inspection-album">
+          <summary>
+            <span class="album-stack" aria-hidden="true">
+              <span class="album-card album-card--trajectory"><img src="assets/inspection-trajectory.png" alt="" width="1530" height="1190" loading="lazy"></span>
+              <span class="album-card album-card--assembly"><img src="assets/inspection-robot.jpg" alt="" width="1942" height="1282" loading="lazy"></span>
+              <span class="album-card album-card--head"><img src="assets/inspection-head-detail.png" alt="" width="565" height="556" loading="lazy"></span>
+            </span>
+            <span class="album-label"><span class="album-expand-label">View 3 photos</span><span class="album-collapse-label">Collapse photos</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 8 5 5 5-5"/></svg></span>
+          </summary>
+          <div class="inspection-gallery">
         <a class="image-link project-photo inspection-photo" href="assets/inspection-robot.jpg" data-caption="Inspection robot head and neck assembly · Undergraduate graduation design" aria-label="Enlarge the inspection robot CAD assembly image"><img class="project-image" src="assets/inspection-robot.jpg" alt="CAD assembly of the inspection robot's sensing head, posture adjustment mechanism, and articulated neck" width="1942" height="1282" loading="lazy"></a>
         <a class="image-link project-photo inspection-detail" href="assets/inspection-head-detail.png" data-caption="Sensing head and attitude compensation mechanism · Detail view" aria-label="Enlarge the sensing head detail image"><img class="project-image" src="assets/inspection-head-detail.png" alt="Close-up CAD view of the inspection robot's LiDAR, camera mount, and parallel attitude compensation mechanism" width="565" height="556" loading="lazy"></a>
-        </div>
+        <a class="image-link project-photo inspection-trajectory" href="assets/inspection-trajectory.png" data-caption="Waypoint inspection simulation · Executed trajectory and explored-area proxy" aria-label="Enlarge the inspection trajectory simulation plot"><img class="project-image" src="assets/inspection-trajectory.png" alt="Simulated inspection route through an indoor map, showing the executed trajectory and all 23 reached waypoints" width="1530" height="1190" loading="lazy"></a>
+          </div>
+        </details>
         <div>
           <h3>Inspection Robot Head &amp; Visual Sensing Assembly</h3>
           <p class="entry-meta">Undergraduate Graduation Design · Northeastern University<br>Completed Jun. 2026</p>
-          <p>Designed an integrated head and neck assembly for flexible inspection viewpoints. The layered mechanism combines head rotation, bilateral attitude compensation, and a four-axis neck manipulator, with a <strong>Livox Mid-360 LiDAR</strong> and an <strong>Intel RealSense D435i</strong> stereo depth camera.</p>
+          <p>Designed a sensing head and four-axis neck integrating <strong>Livox Mid-360 LiDAR</strong> and an <strong>Intel RealSense D435i</strong> depth camera for adjustable inspection viewpoints.</p>
           <h4 class="project-contribution-title">My contributions</h4>
           <ul class="project-contributions">
-            <li><strong>Mechanical design &amp; verification.</strong> Built the SolidWorks assembly, checked motion interference, and selected drives using internal gearing and planetary reduction. Verified gear strength, bearing life, and shaft strength, and performed finite element static stress analysis on the head assembly and main drive shaft.</li>
-            <li><strong>Kinematics &amp; co-simulation.</strong> Developed an equivalent DH model for forward and inverse kinematics and planned an NEU-shaped end-effector trajectory. Imported the CAD assembly through Simscape Multibody Link and simulated joint inputs and end-effector motion in MATLAB/Simulink.</li>
-            <li><strong>Inspection path planning.</strong> Built a hierarchical waypoint inspection simulation in a structured indoor environment, including path smoothing, waypoint arrival criteria, and motion outputs. The simulation reached all 23 waypoints.</li>
+            <li><strong>Mechanism design.</strong> Modeled the head rotation, attitude compensation, and neck assembly in SolidWorks; completed drive sizing, interference checks, and static FEA.</li>
+            <li><strong>Kinematics.</strong> Derived DH-based forward/inverse kinematics and validated end-effector trajectories through Simscape Multibody and MATLAB/Simulink co-simulation.</li>
+            <li><strong>Path planning.</strong> Implemented hierarchical waypoint planning and path smoothing, reaching all <strong>23 waypoints</strong> in indoor inspection simulation.</li>
           </ul>
           <a class="model-launch" href="assets/models/inspection-robot.glb" data-model-preview data-model-orbit="35deg 75deg 110%" data-model-title="Inspection Robot Head &amp; Neck" data-model-alt="Three-dimensional CAD assembly of Dengtao Hu’s inspection robot head and articulated neck" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10v10M3 7l9 5 9-5M7.5 4.5l9 5"/></svg>View 3D model</a>
         </div>
