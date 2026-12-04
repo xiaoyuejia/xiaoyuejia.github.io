@@ -1,4 +1,17 @@
-# Volleyball robot
+# Robot display models
+
+## Inspection robot graduation design
+
+`inspection-robot.glb` was converted from the user's `总装图.SLDASM` assembly through a monolithic STEP AP214 export with source appearances. It uses the same native OpenCascade and glTF Transform pipeline described below.
+
+- File size: 10,387,656 bytes (approximately 10.4 MB / 9.9 MiB).
+- 88 meshes, 278 scene nodes, and 469,702 unique mesh triangles.
+- Bounds: approximately 0.421 × 0.843 × 0.358 m.
+- Units: meters. A root node rotates the assembly 180 degrees around Z to align the source's negative-Y vertical direction with glTF's positive-Y up direction. The sensor head is above the articulated neck and base.
+- glTF Validator: zero errors and zero warnings.
+- Intended for interactive visualization; it does not encode joint motion or engineering constraints. The original SolidWorks assembly and component files are not published.
+
+## Volleyball robot
 
 `volleyball-robot.glb` is a web display mesh converted from the user's SolidWorks STEP AP214 assembly. Dimensions use meters and the scene uses glTF's Y-up convention.
 

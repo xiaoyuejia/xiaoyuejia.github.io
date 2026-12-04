@@ -28,8 +28,8 @@ The visual refinement draws inspiration from [al-folio](https://github.com/alshe
 
 The site follows the visitor's system theme and remembers an explicit theme choice. Project images open in a native modal with keyboard support, or as direct image links when JavaScript is unavailable.
 
-## Interactive robot model
+## Interactive robot models
 
-The volleyball robot project includes a **View 3D model** link. It opens a locally hosted model-viewer 4.4.0 component with drag rotation, wheel/pinch zoom, automatic rotation, a pause control, view reset, and a GLB download. Both the 3D library and model load only when the visitor opens the preview. Automatic rotation starts off when the visitor requests reduced motion.
+The volleyball robot and inspection robot graduation projects each include a **View 3D model** link. They share a locally hosted model-viewer 4.4.0 component with drag rotation, wheel/pinch zoom, automatic rotation, a pause control, view reset, and a download of the selected GLB. Both the 3D library and models load only when the visitor opens a preview. Automatic rotation starts off when the visitor requests reduced motion.
 
-The STEP assembly was tessellated with native OpenCascade at a 0.5 mm linear tolerance, then optimized and quantized for web delivery. The original CAD hierarchy, part placements, and source color are retained. The browser asset is approximately 12.5 MB and contains about 513,000 unique mesh triangles. The original STEP and Parasolid source files are not published. See `assets/models/README.md` and `assets/vendor/README.md` for asset details.
+The assemblies were tessellated with native OpenCascade at a 0.5 mm linear tolerance, then optimized and quantized for web delivery. The original CAD hierarchy, part placements, and source color are retained. The volleyball asset is approximately 12.5 MB; the inspection robot asset is approximately 10.4 MB and has its upright orientation baked into the GLB. The graduation project also includes the user's full assembly screenshot and a close-up of the sensing head, with original images available on click. The original SolidWorks, STEP, and Parasolid source files are not published. See `assets/models/README.md` and `assets/vendor/README.md` for asset details.

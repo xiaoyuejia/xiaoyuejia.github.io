@@ -18,8 +18,8 @@
     })();
   </script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261204-3d">
-  <script src="script.js?v=20261204-3d" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261204-inspection">
+  <script src="script.js?v=20261204-inspection" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -100,7 +100,25 @@
       <article class="project">
         <a class="image-link project-photo" href="assets/volleyball-robot.png" data-caption="Autonomous volleyball robot during an outdoor demonstration" aria-label="Enlarge the volleyball robot photograph"><img class="project-image" src="assets/volleyball-robot.png" alt="Photograph of the robot with a volleyball above its ball-handling platform during an outdoor demonstration" width="483" height="296" loading="lazy"></a>
         <div><h3>Autonomous Volleyball Robot</h3><p class="entry-meta">Core Mechanical Team Member · Action Lab, Northeastern University<br>Jul. 2023 – Oct. 2023</p><p>Designed, modeled, and fabricated a Delta parallel ball-handling mechanism and a three-wheel omnidirectional chassis for the Liaoning Provincial Robot Competition. The team integrated stereo depth perception and reinforcement learning for continuous autonomous ball handling; my responsibility was the mechanical platform.</p>
-          <a class="model-launch" href="assets/models/volleyball-robot.glb" data-model-preview aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10v10M3 7l9 5 9-5M7.5 4.5l9 5"/></svg>View 3D model</a>
+          <a class="model-launch" href="assets/models/volleyball-robot.glb" data-model-preview data-model-title="Volleyball Robot" data-model-alt="Three-dimensional CAD assembly of Dengtao Hu’s volleyball robot" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10v10M3 7l9 5 9-5M7.5 4.5l9 5"/></svg>View 3D model</a>
+        </div>
+      </article>
+      <article class="project graduation-project" id="inspection-robot">
+        <div class="inspection-gallery">
+        <a class="image-link project-photo inspection-photo" href="assets/inspection-robot.jpg" data-caption="Inspection robot head and neck assembly · Undergraduate graduation design" aria-label="Enlarge the inspection robot CAD assembly image"><img class="project-image" src="assets/inspection-robot.jpg" alt="CAD assembly of the inspection robot's sensing head, posture adjustment mechanism, and articulated neck" width="1942" height="1282" loading="lazy"></a>
+        <a class="image-link project-photo inspection-detail" href="assets/inspection-head-detail.png" data-caption="Sensing head and attitude compensation mechanism · Detail view" aria-label="Enlarge the sensing head detail image"><img class="project-image" src="assets/inspection-head-detail.png" alt="Close-up CAD view of the inspection robot's LiDAR, camera mount, and parallel attitude compensation mechanism" width="565" height="556" loading="lazy"></a>
+        </div>
+        <div>
+          <h3>Inspection Robot Head &amp; Visual Sensing Assembly</h3>
+          <p class="entry-meta">Undergraduate Graduation Design · Northeastern University<br>Completed Jun. 2026</p>
+          <p>Designed an integrated head and neck assembly for flexible inspection viewpoints. The layered mechanism combines head rotation, bilateral attitude compensation, and a four-axis neck manipulator, with a <strong>Livox Mid-360 LiDAR</strong> and an <strong>Intel RealSense D435i</strong> stereo depth camera.</p>
+          <h4 class="project-contribution-title">My contributions</h4>
+          <ul class="project-contributions">
+            <li><strong>Mechanical design &amp; verification.</strong> Built the SolidWorks assembly, checked motion interference, and selected drives using internal gearing and planetary reduction. Verified gear strength, bearing life, and shaft strength, and performed finite element static stress analysis on the head assembly and main drive shaft.</li>
+            <li><strong>Kinematics &amp; co-simulation.</strong> Developed an equivalent DH model for forward and inverse kinematics and planned an NEU-shaped end-effector trajectory. Imported the CAD assembly through Simscape Multibody Link and simulated joint inputs and end-effector motion in MATLAB/Simulink.</li>
+            <li><strong>Inspection path planning.</strong> Built a hierarchical waypoint inspection simulation in a structured indoor environment, including path smoothing, waypoint arrival criteria, and motion outputs. The simulation reached all 23 waypoints.</li>
+          </ul>
+          <a class="model-launch" href="assets/models/inspection-robot.glb" data-model-preview data-model-orbit="35deg 75deg 110%" data-model-title="Inspection Robot Head &amp; Neck" data-model-alt="Three-dimensional CAD assembly of Dengtao Hu’s inspection robot head and articulated neck" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10v10M3 7l9 5 9-5M7.5 4.5l9 5"/></svg>View 3D model</a>
         </div>
       </article>
     </section>
@@ -136,9 +154,9 @@
     <a class="viewer-original" href="assets/multi-evt-overview.png" target="_blank" rel="noopener">Open full-resolution image</a>
   </dialog>
   <dialog class="model-dialog" aria-labelledby="model-title" aria-describedby="model-help">
-    <div class="viewer-toolbar"><div><h2 id="model-title">Volleyball Robot</h2><p class="model-subtitle">Interactive CAD assembly</p></div><button type="button" class="viewer-close model-close" autofocus>Close</button></div>
+    <div class="viewer-toolbar"><div><h2 id="model-title">Robot Assembly</h2><p class="model-subtitle">Interactive CAD assembly</p></div><button type="button" class="viewer-close model-close" autofocus>Close</button></div>
     <div class="model-stage"><p class="model-status" role="status">Loading 3D viewer…</p></div>
-    <div class="model-controls"><button type="button" class="model-rotate" aria-pressed="true" disabled>Auto-rotate: On</button><button type="button" class="model-reset" disabled>Reset view</button><a href="assets/models/volleyball-robot.glb" download>Download GLB</a></div>
+    <div class="model-controls"><button type="button" class="model-rotate" aria-pressed="true" disabled>Auto-rotate: On</button><button type="button" class="model-reset" disabled>Reset view</button><a class="model-download" href="assets/models/volleyball-robot.glb" download>Download GLB</a></div>
     <p class="model-help" id="model-help">Drag to rotate · Scroll or pinch to zoom · Right-drag to pan</p>
   </dialog>
 </body>

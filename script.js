@@ -15,12 +15,14 @@ function applyTheme(theme) {
 
 // Load the 3D engine and model only when a visitor opens the preview.
 const modelDialog = document.querySelector('.model-dialog');
-const modelLaunch = document.querySelector('[data-model-preview]');
-if (modelDialog && modelLaunch && typeof modelDialog.showModal === 'function') {
+const modelLinks = [...document.querySelectorAll('[data-model-preview]')];
+if (modelDialog && modelLinks.length && typeof modelDialog.showModal === 'function') {
   let modelElement;
   let loading;
   let rotationEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const initialOrbit = '35deg 65deg 85%';
+  let initialOrbit = '35deg 65deg 85%';
+  let activeModelLink;
+  let activeSource;
   const rotateButton = modelDialog.querySelector('.model-rotate');
   const resetButton = modelDialog.querySelector('.model-reset');
   const stage = modelDialog.querySelector('.model-stage');
@@ -34,9 +36,9 @@ if (modelDialog && modelLaunch && typeof modelDialog.showModal === 'function') {
     await import('./assets/vendor/model-viewer-4.4.0.min.js');
     await customElements.whenDefined('model-viewer');
     modelElement = document.createElement('model-viewer');
-    modelElement.id = 'volleyball-model';
+    modelElement.id = 'robot-model';
     const attributes = {
-      alt: 'Three-dimensional CAD assembly of Dengtao Hu’s volleyball robot',
+      alt: 'Interactive robot CAD assembly',
       'camera-controls': '', 'touch-action': 'pan-y',
       'camera-orbit': initialOrbit, 'field-of-view': '30deg',
       'shadow-intensity': '0.7', exposure: '0.65', 'tone-mapping': 'neutral',
@@ -45,6 +47,11 @@ if (modelDialog && modelLaunch && typeof modelDialog.showModal === 'function') {
       'min-camera-orbit': 'auto 0deg auto', 'max-camera-orbit': 'auto 90deg auto'
     };
     Object.entries(attributes).forEach(([key, value]) => modelElement.setAttribute(key, value));
+    // An invisible default pan marker can intercept a drag at the exact center.
+    const panMarker = document.createElement('span');
+    panMarker.slot = 'pan-target';
+    panMarker.hidden = true;
+    modelElement.append(panMarker);
     modelElement.addEventListener('progress', event => {
       const progress = Math.round(event.detail.totalProgress * 100);
       status.textContent = progress < 100 ? `Loading model… ${progress}%` : 'Preparing 3D view…';
@@ -56,28 +63,50 @@ if (modelDialog && modelLaunch && typeof modelDialog.showModal === 'function') {
       updateRotation();
     });
     modelElement.addEventListener('error', () => {
+      activeSource = undefined;
       stage.classList.remove('is-ready');
       status.textContent = 'The 3D view could not load. You can download the GLB below to view it locally.';
       rotateButton.disabled = true;
       resetButton.disabled = true;
     });
-    modelElement.src = modelLaunch.href;
     stage.prepend(modelElement);
     updateRotation();
   }
-  modelLaunch.addEventListener('click', event => {
+  async function selectModel(link) {
+    activeModelLink = link;
+    modelDialog.querySelector('#model-title').textContent = link.dataset.modelTitle;
+    modelDialog.querySelector('.model-download').href = link.href;
+    initialOrbit = link.dataset.modelOrbit || '35deg 65deg 85%';
+    if (!loading) loading = initializeModel().catch(error => { loading = undefined; throw error; });
+    await loading;
+    // Only the latest selection may update the shared viewer after its import finishes.
+    if (activeModelLink !== link) return;
+    if (activeSource !== link.href) {
+      activeSource = link.href;
+      stage.classList.remove('is-ready');
+      status.textContent = 'Loading model…';
+      rotateButton.disabled = true;
+      resetButton.disabled = true;
+      modelElement.setAttribute('alt', link.dataset.modelAlt);
+      modelElement.cameraOrbit = initialOrbit;
+      modelElement.cameraTarget = 'auto auto auto';
+      modelElement.fieldOfView = '30deg';
+      modelElement.resetTurntableRotation();
+      modelElement.src = link.href;
+    }
+    updateRotation();
+  }
+  modelLinks.forEach(link => link.addEventListener('click', event => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     modelDialog.showModal();
     document.body.classList.add('model-open');
     updateRotation();
-    if (!loading) {
-      loading = initializeModel().catch(() => {
-        status.textContent = 'The 3D viewer is unavailable. You can download the GLB below.';
-        loading = undefined;
-      });
-    }
-  });
+    selectModel(link).catch(() => {
+      stage.classList.remove('is-ready');
+      status.textContent = 'The 3D viewer is unavailable. You can download the GLB below.';
+    });
+  }));
   rotateButton.addEventListener('click', () => { rotationEnabled = !rotationEnabled; updateRotation(); });
   resetButton.addEventListener('click', () => {
     if (!modelElement) return;
