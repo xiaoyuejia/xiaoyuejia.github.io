@@ -13,3 +13,28 @@ if ('IntersectionObserver' in window) {
   }, {rootMargin: '-10% 0px -40% 0px', threshold: 0});
   sections.forEach(section => observer.observe(section));
 }
+
+// Native links still open the original images when JavaScript is unavailable.
+const viewer = document.querySelector('.image-viewer');
+if (viewer && typeof viewer.showModal === 'function') {
+  document.querySelectorAll('a.image-link').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const image = new Image();
+      image.src = link.href;
+      image.alt = link.querySelector('img').alt;
+      viewer.querySelector('.viewer-content').replaceChildren(image);
+      viewer.querySelector('#image-viewer-title').textContent = link.dataset.caption;
+      viewer.querySelector('.viewer-original').href = link.href;
+      viewer.showModal();
+      document.body.classList.add('image-open');
+    });
+  });
+  viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.close());
+  viewer.addEventListener('close', () => document.body.classList.remove('image-open'));
+  viewer.addEventListener('click', event => {
+    const bounds = viewer.getBoundingClientRect();
+    if (event.target === viewer && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) viewer.close();
+  });
+}

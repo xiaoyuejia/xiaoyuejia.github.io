@@ -11,8 +11,8 @@
   <meta property="og:type" content="website">
   <title>Dengtao Hu | Embodied AI & Robotics</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261204-photos">
+  <script src="script.js?v=20261204-photos" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -30,19 +30,32 @@
         <p class="opportunity">I am seeking algorithm internship opportunities in embodied AI.</p>
         <div class="profile-links"><a href="mailto:13206079412@163.com">Email</a><span aria-hidden="true">/</span><a href="https://github.com/xiaoyuejia">GitHub</a><span aria-hidden="true">/</span><a href="#research">Research experience</a></div>
       </div>
-      <figure class="portrait"><img src="assets/portrait.jpg" alt="Portrait of Dengtao Hu" width="197" height="248" fetchpriority="high"><figcaption>University of Chinese Academy of Sciences</figcaption></figure>
+      <figure class="portrait"><img src="assets/portrait-blue.jpg" alt="Portrait of Dengtao Hu" width="307" height="425" fetchpriority="high"><figcaption>University of Chinese Academy of Sciences</figcaption></figure>
     </section>
     <section id="research" aria-labelledby="research-title">
       <div class="section-heading"><h2 id="research-title">Research</h2><span>Embodied perception &amp; action</span></div>
       <article class="research-card">
         <div class="research-overview">
-          <figure class="research-visual"><img src="assets/multi-evt.svg" alt="Conceptual illustration of a drone and a quadruped sharing observations to follow the same target" width="480" height="340" loading="lazy"><figcaption>Aerial–ground collaborative tracking</figcaption></figure>
           <div class="research-summary">
             <p class="status">CVPR 2027 · Under review</p>
             <h3>Multi-EVT: Multi-Agent Embodied Visual Tracking</h3>
             <p class="entry-meta">Core Contributor · Apr. 2026 – Nov. 2026</p>
             <p>A research project on coordinating a drone and a quadruped robot to follow the same language-specified target. Complementary viewpoints help the agents sustain tracking and recover when one agent loses sight of the target.</p>
             <p class="research-scale">Contributed to a tracking benchmark spanning <strong>41 scenes</strong> and <strong>2.6 million samples</strong>.</p>
+          </div>
+          <div class="research-gallery">
+            <figure class="research-visual">
+              <a class="image-link paper-crop overview-crop" href="assets/multi-evt-overview.png" data-caption="Multi-EVT task, benchmark, and tracking results" aria-label="Enlarge the Multi-EVT overview">
+                <img src="assets/multi-evt-overview.png" alt="Paper figure showing the Multi-EVT benchmark, aerial–ground tracking, and real-world and simulation results" width="819" height="999" loading="lazy">
+              </a>
+              <figcaption>Multi-EVT overview <span class="view-label">Click to enlarge</span></figcaption>
+            </figure>
+            <figure class="research-visual">
+              <a class="image-link paper-crop architecture-crop" href="assets/multi-tracker-architecture.png" data-caption="MultiTracker architecture: input encoding, perception, and action" aria-label="Enlarge the MultiTracker architecture">
+                <img src="assets/multi-tracker-architecture.png" alt="MultiTracker architecture with multimodal input encoding, individual and collaborative reasoning, and cooperative and self-agent policies" width="804" height="1076" loading="lazy">
+              </a>
+              <figcaption>MultiTracker architecture <span class="view-label">Click to enlarge</span></figcaption>
+            </figure>
           </div>
         </div>
         <div class="contributions"><h4>My contributions</h4>
@@ -58,11 +71,16 @@
     <section id="projects" aria-labelledby="projects-title">
       <div class="section-heading"><h2 id="projects-title">Robotics Projects</h2><span>From mechanisms to intelligent systems</span></div>
       <article class="project">
-        <img class="project-image" src="assets/underwater.svg" alt="Conceptual illustration of a compact underwater robot with side fins and a tail mechanism" width="240" height="180" loading="lazy">
-        <div><h3>Bio-inspired Underwater Exploration Robot</h3><p class="entry-meta">Core Member · Provincial Undergraduate Innovation Project<br>Feb. 2024 – Jul. 2025</p><p>Designed and iterated the mechanical structure of a compact, multi-mode underwater robot inspired by the vampire squid. My work covered a tail cam-linkage mechanism, dual-servo side fins, and a lead-screw buoyancy mechanism for diving, surfacing, forward motion, and turning.</p><p class="project-outcome">Outcome: one granted utility model patent.</p></div>
+        <a class="image-link project-photo" href="assets/underwater-robot.png" data-caption="Bio-inspired underwater exploration robot prototype" aria-label="Enlarge the underwater robot photograph"><img class="project-image" src="assets/underwater-robot.png" alt="Photograph of the underwater robot prototype showing its internal motor, side fins, and tail mechanism" width="456" height="303" loading="lazy"></a>
+        <div><h3>Bio-inspired Underwater Exploration Robot</h3><p class="entry-meta">Core Member · Provincial Undergraduate Innovation Project<br>Feb. 2024 – Jul. 2025</p><p>Designed and iterated the mechanical structure of a compact, multi-mode underwater robot inspired by the vampire squid. My work covered a tail cam-linkage mechanism, dual-servo side fins, and a lead-screw buoyancy mechanism for diving, surfacing, forward motion, and turning.</p><p class="project-outcome">Outcome: one granted utility model patent.</p>
+          <a class="patent-link image-link" href="assets/underwater-patent.png" data-caption="Utility model patent certificate · CN 223086272 U · Granted July 11, 2025" aria-label="View the utility model patent certificate">
+            <img src="assets/underwater-patent.png" alt="Chinese utility model patent certificate naming Dengtao Hu as a co-inventor of the underwater robot" width="1268" height="1793" loading="lazy">
+            <span><strong>Utility Model Patent</strong><span class="patent-meta">CN 223086272 U · Granted Jul. 2025</span><span class="view-label">View certificate</span></span>
+          </a>
+        </div>
       </article>
       <article class="project">
-        <img class="project-image" src="assets/volleyball.svg" alt="Conceptual illustration of a Delta parallel ball-handling mechanism on an omnidirectional robot base" width="240" height="180" loading="lazy">
+        <a class="image-link project-photo" href="assets/volleyball-robot.png" data-caption="Autonomous volleyball robot during an outdoor demonstration" aria-label="Enlarge the volleyball robot photograph"><img class="project-image" src="assets/volleyball-robot.png" alt="Photograph of the robot with a volleyball above its ball-handling platform during an outdoor demonstration" width="483" height="296" loading="lazy"></a>
         <div><h3>Autonomous Volleyball Robot</h3><p class="entry-meta">Core Mechanical Team Member · Action Lab, Northeastern University<br>Jul. 2023 – Oct. 2023</p><p>Designed, modeled, and fabricated a Delta parallel ball-handling mechanism and a three-wheel omnidirectional chassis for the Liaoning Provincial Robot Competition. The team integrated stereo depth perception and reinforcement learning for continuous autonomous ball handling; my responsibility was the mechanical platform.</p></div>
       </article>
     </section>
@@ -92,5 +110,10 @@
     <section id="contact" class="contact" aria-labelledby="contact-title"><h2 id="contact-title">Get in Touch</h2><p>I welcome conversations about embodied AI, collaborative robotics, and internship opportunities.</p><a class="contact-email" href="mailto:13206079412@163.com">13206079412@163.com</a></section>
   </main>
   <footer><span>© 2026 Dengtao Hu</span><a href="#about">Back to top</a></footer>
+  <dialog class="image-viewer" aria-labelledby="image-viewer-title">
+    <div class="viewer-toolbar"><h2 id="image-viewer-title">Image preview</h2><button type="button" class="viewer-close" autofocus>Close</button></div>
+    <div class="viewer-content"></div>
+    <a class="viewer-original" href="assets/multi-evt-overview.png" target="_blank" rel="noopener">Open full-resolution image</a>
+  </dialog>
 </body>
 </html>

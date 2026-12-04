@@ -16,8 +16,8 @@ Open **Settings → Pages → Build and deployment → Source**, and select **Gi
 
 - `index.html`: biography, research, projects, education, skills, and contact details.
 - `styles.css`: responsive layout, typography, and print styling.
-- `script.js`: optional active-section navigation; all content works without it.
-- `assets/portrait.jpg`: photograph extracted from the provided résumé.
-- `assets/*.svg`: original conceptual illustrations, not photographs of project hardware.
+- `script.js`: active-section navigation and an accessible image viewer; images open directly without JavaScript.
+- `assets/portrait-blue.jpg`: user-provided blue-background profile photograph, displayed at its original aspect ratio.
+- `assets/*.png`: user-provided research figures, robot prototype photographs, and utility model patent certificate. Paper figures are framed in CSS; full original images remain available through the image viewer.
 
-The research project is listed as **under review**, not accepted. The anonymous review manuscript, original résumé, and private source materials are not included in the website.
+The research project is listed as **under review**, not accepted. Only the user-selected paper screenshots are published; the full manuscript and original résumé are not included.
