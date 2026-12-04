@@ -27,3 +27,9 @@ The research project is listed as **under review**, not accepted. Only the user-
 The visual refinement draws inspiration from [al-folio](https://github.com/alshedivat/al-folio) for light/dark themes and research presentation, [Minimal Light](https://github.com/yaoyao-liu/minimal-light) for restrained academic typography, and [Academic Pages](https://github.com/academicpages/academicpages.github.io) for clear organization of academic experience. The implementation remains standalone HTML/CSS/JavaScript, with no template code or framework imported.
 
 The site follows the visitor's system theme and remembers an explicit theme choice. Project images open in a native modal with keyboard support, or as direct image links when JavaScript is unavailable.
+
+## Interactive robot model
+
+The volleyball robot project includes a **View 3D model** link. It opens a locally hosted model-viewer 4.4.0 component with drag rotation, wheel/pinch zoom, automatic rotation, a pause control, view reset, and a GLB download. Both the 3D library and model load only when the visitor opens the preview. Automatic rotation starts off when the visitor requests reduced motion.
+
+The STEP assembly was tessellated with native OpenCascade at a 0.5 mm linear tolerance, then optimized and quantized for web delivery. The original CAD hierarchy, part placements, and source color are retained. The browser asset is approximately 12.5 MB and contains about 513,000 unique mesh triangles. The original STEP and Parasolid source files are not published. See `assets/models/README.md` and `assets/vendor/README.md` for asset details.

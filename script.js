@@ -12,6 +12,88 @@ function applyTheme(theme) {
     themeButton.title = label;
   }
 }
+
+// Load the 3D engine and model only when a visitor opens the preview.
+const modelDialog = document.querySelector('.model-dialog');
+const modelLaunch = document.querySelector('[data-model-preview]');
+if (modelDialog && modelLaunch && typeof modelDialog.showModal === 'function') {
+  let modelElement;
+  let loading;
+  let rotationEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const initialOrbit = '35deg 65deg 85%';
+  const rotateButton = modelDialog.querySelector('.model-rotate');
+  const resetButton = modelDialog.querySelector('.model-reset');
+  const stage = modelDialog.querySelector('.model-stage');
+  const status = modelDialog.querySelector('.model-status');
+  function updateRotation() {
+    if (modelElement) modelElement.autoRotate = rotationEnabled && modelDialog.open;
+    rotateButton.setAttribute('aria-pressed', String(rotationEnabled));
+    rotateButton.textContent = `Auto-rotate: ${rotationEnabled ? 'On' : 'Off'}`;
+  }
+  async function initializeModel() {
+    await import('./assets/vendor/model-viewer-4.4.0.min.js');
+    await customElements.whenDefined('model-viewer');
+    modelElement = document.createElement('model-viewer');
+    modelElement.id = 'volleyball-model';
+    const attributes = {
+      alt: 'Three-dimensional CAD assembly of Dengtao Hu’s volleyball robot',
+      'camera-controls': '', 'touch-action': 'pan-y',
+      'camera-orbit': initialOrbit, 'field-of-view': '30deg',
+      'shadow-intensity': '0.7', exposure: '0.65', 'tone-mapping': 'neutral',
+      'interaction-prompt': 'none', 'rotation-per-second': '16deg',
+      'auto-rotate-delay': '800', loading: 'eager',
+      'min-camera-orbit': 'auto 0deg auto', 'max-camera-orbit': 'auto 90deg auto'
+    };
+    Object.entries(attributes).forEach(([key, value]) => modelElement.setAttribute(key, value));
+    modelElement.addEventListener('progress', event => {
+      const progress = Math.round(event.detail.totalProgress * 100);
+      status.textContent = progress < 100 ? `Loading model… ${progress}%` : 'Preparing 3D view…';
+    });
+    modelElement.addEventListener('load', () => {
+      stage.classList.add('is-ready');
+      rotateButton.disabled = false;
+      resetButton.disabled = false;
+      updateRotation();
+    });
+    modelElement.addEventListener('error', () => {
+      stage.classList.remove('is-ready');
+      status.textContent = 'The 3D view could not load. You can download the GLB below to view it locally.';
+      rotateButton.disabled = true;
+      resetButton.disabled = true;
+    });
+    modelElement.src = modelLaunch.href;
+    stage.prepend(modelElement);
+    updateRotation();
+  }
+  modelLaunch.addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    modelDialog.showModal();
+    document.body.classList.add('model-open');
+    updateRotation();
+    if (!loading) {
+      loading = initializeModel().catch(() => {
+        status.textContent = 'The 3D viewer is unavailable. You can download the GLB below.';
+        loading = undefined;
+      });
+    }
+  });
+  rotateButton.addEventListener('click', () => { rotationEnabled = !rotationEnabled; updateRotation(); });
+  resetButton.addEventListener('click', () => {
+    if (!modelElement) return;
+    modelElement.cameraOrbit = initialOrbit;
+    modelElement.cameraTarget = 'auto auto auto';
+    modelElement.fieldOfView = '30deg';
+    modelElement.resetTurntableRotation();
+    modelElement.jumpCameraToGoal();
+  });
+  modelDialog.querySelector('.model-close').addEventListener('click', () => modelDialog.close());
+  modelDialog.addEventListener('close', () => { document.body.classList.remove('model-open'); updateRotation(); });
+  modelDialog.addEventListener('click', event => {
+    const bounds = modelDialog.getBoundingClientRect();
+    if (event.target === modelDialog && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) modelDialog.close();
+  });
+}
 applyTheme(document.documentElement.dataset.theme || 'light');
 if (themeButton) {
   themeButton.hidden = false;
