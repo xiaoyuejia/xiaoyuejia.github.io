@@ -43,3 +43,18 @@
 .reader-end { display: flex; justify-content: space-between; gap: 20px; padding: 0 0 40px; font-size: 14px; }
 @media(max-width:700px) { .poetry-layout { grid-template-columns: 1fr; gap: 40px; } .poetry-toc { position: static; border-right: 0; padding: 0 0 22px; border-bottom: 1px solid var(--line); } .poetry-toc nav { flex-direction: row; flex-wrap: wrap; gap: 10px 20px; } }
 @media(max-width:600px) { .blog-heading { margin-top: 35px; } .blog-heading h1 { font-size: 31px; } .blog-filters { gap: 23px; } .blog-filters button { font-size: 14px; } .blog-filters button span { font-size: 12px; } .blog-entry h2 { font-size: 24px; } .poem-excerpt { font-size: 16px; } .poetry-main { padding-top: 35px; } .collection-heading { margin-bottom: 30px; } .collection-heading h1 { font-size: 33px; } .poem-lines { font-size: 18px; line-height: 2.2; letter-spacing: .02em; } .poem h2 { font-size: 27px; } .poem-note { padding-left: 16px; font-size: 16px; } .poem { margin-bottom: 55px; } }
+.blog-years { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin: 20px 0 10px; }
+.blog-years[hidden] { display: none; }
+.blog-years > span { color: var(--muted); font-size: 13px; margin-right: 4px; }
+.blog-years button { font: inherit; font-size: 13px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: var(--muted); cursor: pointer; }
+.blog-years button[aria-pressed='true'] { color: var(--accent); background: var(--tint); border-color: var(--accent-line); }
+.blog-result-count { font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+.collection-years { margin: 20px 0 0; gap: 19px; }
+.collection-years a { font-size: 14px; padding: 0; }
+.collection-years a[aria-current='page'] { color: var(--accent); }
+.manuscript-month { color: var(--accent); font-size: 13px; margin: 0 0 28px; }
+.poem-number, .editorial-note { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+.poem-afterword { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 25px; font-family: 'Poetry Serif', 'Songti SC', 'SimSun', serif; font-size: 17px; line-height: 2.05; }
+.poem-afterword p { white-space: pre-wrap; }
+@media(min-width:701px) { .poetry-toc { max-height: calc(100dvh - 140px); overflow-y: auto; } }
+@media(max-width:600px) { .poem-afterword { font-size: 16px; } }
