@@ -169,7 +169,7 @@ section { margin-bottom: 62px; scroll-margin-top: 110px; }
 .blog-teaser p { font-size: 15px; color: var(--muted); margin-bottom: 12px; }
 .blog-teaser-meta { color: var(--muted); font-size: 13px; }
 .hobby-list { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 35px; margin: 0; }
-.hobby-list > div { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 3px 13px; align-items: center; }
+.hobby-list > div { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 3px 13px; align-items: center; align-content: start; }
 .hobby-icon { width: 23px; height: 23px; color: var(--accent); grid-row: 1/3; align-self: start; margin-top: 4px; }
 .hobby-list dt { font-size: 18px; font-weight: 400; }
 .hobby-list dd { grid-column: 2; margin: 0; font-size: 16px; color: var(--muted); line-height: 1.8; }
