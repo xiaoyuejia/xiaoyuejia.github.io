@@ -1,5 +1,17 @@
 # Robot display models
 
+## Bio-inspired underwater robot
+
+`underwater-robot.glb` was converted from the user's `总装配新.SLDASM` through a monolithic STEP AP214 export with source appearances. The assembly opened read-only with zero load or export errors/warnings; all 16 referenced dependency paths resolved. Original CAD files are not published.
+
+- File size: 4,441,228 bytes (approximately 4.4 MB / 4.2 MiB).
+- 13 meshes, 40 scene nodes, 3 materials, and 203,751 unique mesh triangles.
+- Bounds: approximately 0.428 × 0.313 × 0.518 m.
+- Units: meters. The source's Z-up coordinate system is converted to glTF Y-up.
+- glTF Validator: zero errors and zero warnings; one informational notice for four degenerate triangles from tessellation/quantization.
+- Same native OpenCascade 0.5 mm tessellation and glTF Transform optimization pipeline as the other models. Triangle simplification was not applied.
+- Visualization only: drag, zoom, and automatic rotation do not simulate the fin or tail mechanism.
+
 ## Inspection robot graduation design
 
 `inspection-robot.glb` was converted from the user's `总装图.SLDASM` assembly through a monolithic STEP AP214 export with source appearances. It uses the same native OpenCascade and glTF Transform pipeline described below.
