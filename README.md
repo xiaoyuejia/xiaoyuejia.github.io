@@ -18,7 +18,7 @@ Open **Settings → Pages → Build and deployment → Source**, and select **Gi
 - `styles.css`: responsive layout, typography, and print styling.
 - `script.js`: theme persistence, active-section navigation, image preview, and shared 3D model preview.
 - `blog/index.html`: poetry and learning categories, with persistent year filters in `blog/blog.js`.
-- `blog/poetry-2022.html`, `blog/poetry-2023.html`, `blog/poetry-2024.html`: 33 poems and sequences from the user's manuscripts (16 in 2022, 10 in 2023, and 7 in 2024), including original dates, line breaks, epigraphs, and prose afterwords. An untitled December entry is explicitly labeled as untitled. Original dates are retained even when they differ from the manuscript's collection year.
+- `blog/poetry-2022.html`, `blog/poetry-2023.html`, `blog/poetry-2024.html`: 33 poems and sequences from the user's manuscripts (16 in 2022, 10 in 2023, and 7 in 2024), including original dates, line breaks, epigraphs, and prose afterwords. The December 2023 poem is titled “我记得你的故事里有纷飞的雪”, as clarified by the author; that line is presented as the title. Original dates are retained even when they differ from the manuscript's collection year.
 - `assets/fonts/`: a self-hosted, approximately 310 KB serif subset covering all three Chinese poetry collections, with its open-source license and provenance.
 - `assets/*-emblem.png`: school emblems shown with education entries; see `assets/README.md` for sources.
 - `assets/portrait-blue.jpg`: user-provided blue-background profile photograph, displayed at its original aspect ratio.

@@ -5,7 +5,7 @@
   --accent: #8f5739; --blue: var(--accent); --line: #e6ded4; --soft: #f3eee6;
   --tint: #f2e9de; --accent-line: #d7c1aa; --shadow: #4934220c; --highlight: #f3dfb4;
   --font-body: 'Times New Roman', Times, 'Poetry Serif', 'Songti SC', 'SimSun', serif;
-  --font-heading: 'Times New Roman', Times, serif; --width: 1020px;
+  --font-heading: 'Times New Roman', Times, serif; --width: 900px;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -30,7 +30,7 @@ h1 span { font-family: 'Poetry Serif', 'Songti SC', 'SimSun', serif; font-size: 
 h2 { font-size: 26px; line-height: 1.4; font-weight: 500; }
 h3 { font-size: 23px; line-height: 1.4; font-weight: 400; }
 h4 { font-size: 15px; font-weight: 600; }
-.site-header, main, footer { width: min(var(--width), calc(100% - 64px)); margin-inline: auto; }
+.site-header, main, footer { width: min(var(--width), calc(100% - 96px)); margin-inline: auto; }
 .site-header { display: flex; align-items: center; gap: 28px; position: sticky; top: 0; z-index: 20; min-height: 80px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .wordmark { display: flex; align-items: center; gap: 11px; color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
 .wordmark:hover { text-decoration: none; }
@@ -63,7 +63,7 @@ section { margin-bottom: 62px; scroll-margin-top: 110px; }
 .profile-links svg { width: 16px; height: 16px; }
 .profile-links .text-link { border-color: transparent; color: var(--accent); padding-inline: 3px; }
 .portrait { margin: 0; padding: 0; }
-.portrait img { width: 100%; height: auto; border-radius: 2px; }
+.portrait img { width: 100%; height: auto; border-radius: 3px; border: 1px solid var(--accent-line); box-shadow: 0 4px 14px var(--shadow); }
 .portrait figcaption { font-size: 12px; text-align: center; line-height: 1.65; margin: 12px 0 4px; color: var(--muted); }
 .section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding-bottom: 13px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
 .section-heading h2, .contact h2 { display: flex; align-items: center; gap: 12px; }
@@ -73,7 +73,7 @@ section { margin-bottom: 62px; scroll-margin-top: 110px; }
 .work-card { margin-bottom: 23px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: 0 5px 18px var(--shadow); transition: transform .23s ease, box-shadow .23s ease, border-color .23s ease; }
 .work-card:last-child { margin-bottom: 0; }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) { .work-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px var(--shadow); border-color: var(--accent-line); } }
-.work-summary { display: grid; grid-template-columns: 280px minmax(0,1fr); cursor: pointer; list-style: none; border-radius: 9px; }
+.work-summary { display: grid; grid-template-columns: 250px minmax(0,1fr); cursor: pointer; list-style: none; border-radius: 9px; }
 .work-summary::-webkit-details-marker, .inspection-album summary::-webkit-details-marker { display: none; }
 .work-summary:focus-visible { outline-offset: 4px; }
 .work-thumb { position: relative; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--line); min-height: 240px; overflow: hidden; background: #fff; border-radius: 8px 0 0 8px; }
@@ -101,6 +101,9 @@ section { margin-bottom: 62px; scroll-margin-top: 110px; }
 .project-contributions li + li, .contributions li + li { margin-top: 12px; }
 .project-contributions li::marker, .contributions li::marker { color: var(--accent); }
 .project-outcome { font-size: 14px; color: var(--accent); }
+.project-advisor { font-size: 16px; color: var(--muted); }
+.project-advisor a { text-decoration: underline; }
+.project-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .project-photo { border-radius: 5px; overflow: hidden; }
 .project-image { width: 100%; height: auto; }
 .entry-meta { font-size: 13px; color: var(--muted); }
@@ -213,7 +216,7 @@ body.image-open, body.model-open { overflow: hidden; }
  .project-body { grid-template-columns: 175px minmax(0,1fr); gap: 25px; }
 }
 @media(max-width:600px) {
- .site-header, main, footer { width: calc(100% - 36px); }
+ .site-header, main, footer { width: calc(100% - 48px); }
  .site-header { display: grid; grid-template-columns: 1fr auto; gap: 4px; padding: 12px 0; }
  .wordmark { font-size: 15px; } .theme-toggle { grid-column: 2; grid-row: 1; }
  nav { grid-column: 1/-1; justify-content: space-between; margin: 0; gap: 8px; }
