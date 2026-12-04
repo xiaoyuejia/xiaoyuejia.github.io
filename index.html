@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dengtao Hu, master's student at the University of Chinese Academy of Sciences. Research in embodied AI, vision-language-action models, and multi-agent visual tracking.">
+  <meta name="author" content="Dengtao Hu">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="Dengtao Hu | Embodied AI & Robotics">
+  <meta property="og:description" content="Research, projects, and experience in embodied intelligence and robotics.">
+  <meta property="og:type" content="website">
+  <title>Dengtao Hu | Embodied AI & Robotics</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="#about" aria-label="Dengtao Hu, back to introduction">Dengtao Hu<span>.</span></a>
+    <nav aria-label="Main navigation"><a href="#research">Research</a><a href="#projects">Projects</a><a href="#education">Education</a><a href="#contact">Contact</a></nav>
+  </header>
+  <main id="main">
+    <section class="intro" id="about" aria-labelledby="name">
+      <div class="intro-copy">
+        <p class="eyebrow">Embodied AI &amp; Robotics</p>
+        <h1 id="name">Dengtao Hu <span lang="zh-Hans">胡登涛</span></h1>
+        <p>Hi! I am a master's student in <strong>Pattern Recognition and Intelligent Systems</strong> at the <strong>University of Chinese Academy of Sciences</strong>. I received my bachelor's degree in Intelligent Manufacturing Engineering from Northeastern University in 2026.</p>
+        <p>My interests lie in <strong class="highlight">embodied intelligence</strong>, <strong class="highlight">vision-language-action models</strong>, and <strong class="highlight">multi-agent collaboration</strong>. I work on helping robots follow language-specified targets and recover from target loss through complementary observations from aerial and ground agents.</p>
+        <p class="opportunity">I am seeking algorithm internship opportunities in embodied AI.</p>
+        <div class="profile-links"><a href="mailto:13206079412@163.com">Email</a><span aria-hidden="true">/</span><a href="https://github.com/xiaoyuejia">GitHub</a><span aria-hidden="true">/</span><a href="#research">Research experience</a></div>
+      </div>
+      <figure class="portrait"><img src="assets/portrait.jpg" alt="Portrait of Dengtao Hu" width="197" height="248" fetchpriority="high"><figcaption>University of Chinese Academy of Sciences</figcaption></figure>
+    </section>
+    <section id="research" aria-labelledby="research-title">
+      <div class="section-heading"><h2 id="research-title">Research</h2><span>Embodied perception &amp; action</span></div>
+      <article class="research-card">
+        <div class="research-overview">
+          <figure class="research-visual"><img src="assets/multi-evt.svg" alt="Conceptual illustration of a drone and a quadruped sharing observations to follow the same target" width="480" height="340" loading="lazy"><figcaption>Aerial–ground collaborative tracking</figcaption></figure>
+          <div class="research-summary">
+            <p class="status">CVPR 2027 · Under review</p>
+            <h3>Multi-EVT: Multi-Agent Embodied Visual Tracking</h3>
+            <p class="entry-meta">Core Contributor · Apr. 2026 – Nov. 2026</p>
+            <p>A research project on coordinating a drone and a quadruped robot to follow the same language-specified target. Complementary viewpoints help the agents sustain tracking and recover when one agent loses sight of the target.</p>
+            <p class="research-scale">Contributed to a tracking benchmark spanning <strong>41 scenes</strong> and <strong>2.6 million samples</strong>.</p>
+          </div>
+        </div>
+        <div class="contributions"><h4>My contributions</h4>
+          <ul>
+            <li><strong>Baseline reproduction.</strong> Reproduced OpenTrackVLA and established the pipeline from visual and language inputs to predicted motion trajectories.</li>
+            <li><strong>Simulation and data.</strong> Built a dual-agent collection and processing pipeline in UnrealZoo, including inverse-kinematics setup, paired views, poses, target bounding boxes, visibility labels, and data quality checks.</li>
+            <li><strong>Cooperative reasoning.</strong> Designed and evaluated collaboration modules using Qwen3 backbones with frozen DINOv3 and SigLIP features, incorporating observation history, robot poses, and relative spatial relationships.</li>
+            <li><strong>Evaluation.</strong> Ran baseline comparisons, ablation studies, and closed-loop evaluations to examine cooperative perception, trajectory policies, and curriculum training.</li>
+          </ul>
+        </div>
+      </article>
+    </section>
+    <section id="projects" aria-labelledby="projects-title">
+      <div class="section-heading"><h2 id="projects-title">Robotics Projects</h2><span>From mechanisms to intelligent systems</span></div>
+      <article class="project">
+        <img class="project-image" src="assets/underwater.svg" alt="Conceptual illustration of a compact underwater robot with side fins and a tail mechanism" width="240" height="180" loading="lazy">
+        <div><h3>Bio-inspired Underwater Exploration Robot</h3><p class="entry-meta">Core Member · Provincial Undergraduate Innovation Project<br>Feb. 2024 – Jul. 2025</p><p>Designed and iterated the mechanical structure of a compact, multi-mode underwater robot inspired by the vampire squid. My work covered a tail cam-linkage mechanism, dual-servo side fins, and a lead-screw buoyancy mechanism for diving, surfacing, forward motion, and turning.</p><p class="project-outcome">Outcome: one granted utility model patent.</p></div>
+      </article>
+      <article class="project">
+        <img class="project-image" src="assets/volleyball.svg" alt="Conceptual illustration of a Delta parallel ball-handling mechanism on an omnidirectional robot base" width="240" height="180" loading="lazy">
+        <div><h3>Autonomous Volleyball Robot</h3><p class="entry-meta">Core Mechanical Team Member · Action Lab, Northeastern University<br>Jul. 2023 – Oct. 2023</p><p>Designed, modeled, and fabricated a Delta parallel ball-handling mechanism and a three-wheel omnidirectional chassis for the Liaoning Provincial Robot Competition. The team integrated stereo depth perception and reinforcement learning for continuous autonomous ball handling; my responsibility was the mechanical platform.</p></div>
+      </article>
+    </section>
+    <section id="education" aria-labelledby="education-title">
+      <div class="section-heading"><h2 id="education-title">Education</h2></div>
+      <article class="education-entry"><div class="entry-heading"><h3>University of Chinese Academy of Sciences</h3><p class="date">Sep. 2026 – Present</p></div><p>Master's Student · Pattern Recognition and Intelligent Systems</p><p class="secondary">Current coursework: natural language processing and large language models, computer vision, and machine learning.</p></article>
+      <article class="education-entry"><div class="entry-heading"><h3>Northeastern University</h3><p class="date">Sep. 2022 – Jun. 2026</p></div><p>Bachelor's Degree · Intelligent Manufacturing Engineering</p><p class="secondary">School of Mechanical Engineering and Automation · GPA: 3.65/4.5 · Top 15% of the program.</p></article>
+    </section>
+    <section id="skills" aria-labelledby="skills-title">
+      <div class="section-heading"><h2 id="skills-title">Technical Skills</h2></div>
+      <dl class="skills-list">
+        <div><dt>Programming &amp; learning</dt><dd>Python, C++, MATLAB, PyTorch, LoRA fine-tuning</dd></div>
+        <div><dt>Embodied AI</dt><dd>VLA baseline reproduction, Habitat, UnrealZoo, simulation data pipelines, model module design, and closed-loop evaluation</dd></div>
+        <div><dt>Mechanical design</dt><dd>SOLIDWORKS, CAXA CAD, 3D modeling, engineering drawings, and mechanism fabrication</dd></div>
+        <div><dt>Languages</dt><dd>Chinese and English technical writing · CET-4: 553 · CET-6: 494</dd></div>
+      </dl>
+    </section>
+    <section id="honors" aria-labelledby="honors-title">
+      <div class="section-heading"><h2 id="honors-title">Honors &amp; Awards</h2></div>
+      <ul class="honors-list">
+        <li><span><strong>National Encouragement Scholarship</strong></span><span class="date">2023, 2024</span></li>
+        <li><span>Exemplary Communist Youth League Member</span><span class="date">2024</span></li>
+        <li><span>Outstanding Communist Youth League Cadre</span><span class="date">2023</span></li>
+        <li><span>Outstanding Individual in Social Practice</span><span class="date">2023</span></li>
+      </ul>
+    </section>
+    <section id="contact" class="contact" aria-labelledby="contact-title"><h2 id="contact-title">Get in Touch</h2><p>I welcome conversations about embodied AI, collaborative robotics, and internship opportunities.</p><a class="contact-email" href="mailto:13206079412@163.com">13206079412@163.com</a></section>
+  </main>
+  <footer><span>© 2026 Dengtao Hu</span><a href="#about">Back to top</a></footer>
+</body>
+</html>
