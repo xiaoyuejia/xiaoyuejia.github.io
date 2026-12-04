@@ -5,7 +5,7 @@ let explicitTheme = null;
 try { explicitTheme = localStorage.getItem('homepage-theme'); } catch (_) {}
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#111a28' : '#f7f9fd';
+  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#1d1b18' : '#faf8f4';
   if (themeButton) {
     const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
     themeButton.setAttribute('aria-label', label);

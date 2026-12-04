@@ -16,7 +16,11 @@ Open **Settings → Pages → Build and deployment → Source**, and select **Gi
 
 - `index.html`: biography, research, projects, education, skills, and contact details.
 - `styles.css`: responsive layout, typography, and print styling.
-- `script.js`: active-section navigation and an accessible image viewer; images open directly without JavaScript.
+- `script.js`: theme persistence, active-section navigation, image preview, and shared 3D model preview.
+- `blog/index.html`: poetry and learning categories; `blog/blog.js` filters the static article list.
+- `blog/poetry-2024.html`: seven poems from the user's 2024 manuscript, including the four-part rain cycle, original dates, introductory notes, and line breaks.
+- `assets/fonts/`: a self-hosted, approximately 138 KB serif subset for Chinese poetry, with its open-source license and provenance.
+- `assets/*-emblem.png`: school emblems shown with education entries; see `assets/README.md` for sources.
 - `assets/portrait-blue.jpg`: user-provided blue-background profile photograph, displayed at its original aspect ratio.
 - `assets/*.png`: user-provided research figures, robot prototype photographs, and utility model patent certificate. Paper figures are framed in CSS; full original images remain available through the image viewer.
 
@@ -24,9 +28,11 @@ The research project is listed as **under review**, not accepted. Only the user-
 
 ## Design references
 
-The visual refinement draws inspiration from [al-folio](https://github.com/alshedivat/al-folio) for light/dark themes and research presentation, [Minimal Light](https://github.com/yaoyao-liu/minimal-light) for restrained academic typography, and [Academic Pages](https://github.com/academicpages/academicpages.github.io) for clear organization of academic experience. The implementation remains standalone HTML/CSS/JavaScript, with no template code or framework imported.
+The current layout follows the user's [Aoraku](https://aoraku.github.io/main/) reference and supplied project-card screenshot: warm off-white backgrounds, brown accents, serif headings, plain line icons, and generous spacing. It remains standalone HTML/CSS/JavaScript, with no template code or framework imported.
 
-The site follows the visitor's system theme and remembers an explicit theme choice. Project images open in a native modal with keyboard support, or as direct image links when JavaScript is unavailable.
+The site follows the visitor's system theme and remembers an explicit theme choice across the homepage and blog. Each research or robotics project starts as a horizontal preview card and expands using a native details control. Cards lift slightly on hover, with motion disabled for visitors who request reduced motion. Mobile cards use a larger image above their text. Photographs fill their preview frames proportionally; diagrams and CAD images retain their full subject. Project images open in a native modal with keyboard support, or as direct image links when JavaScript is unavailable.
+
+The blog initially contains poetry only. Its learning category has an explicit empty state. Poetry is published in the original Chinese rather than translated; the manuscript itself is not uploaded. Add future posts as static pages and link them from `blog/index.html`. The GitHub Pages workflow copies both `assets/` and `blog/` into the deployed site.
 
 ## Interactive robot models
 

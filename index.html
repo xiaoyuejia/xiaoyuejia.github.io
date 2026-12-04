@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Dengtao Hu, master's student at the University of Chinese Academy of Sciences. Research in embodied AI, vision-language-action models, and multi-agent visual tracking.">
   <meta name="author" content="Dengtao Hu">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#faf8f4">
   <meta property="og:title" content="Dengtao Hu | Embodied AI & Robotics">
   <meta property="og:description" content="Research, projects, and experience in embodied intelligence and robotics.">
   <meta property="og:type" content="website">
@@ -18,14 +18,14 @@
     })();
   </script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261204-icons">
-  <script src="script.js?v=20261204-album" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261204-warm">
+  <script src="script.js?v=20261204-warm" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <a class="wordmark" href="#about" aria-label="Dengtao Hu, back to introduction"><span class="brand-mark" aria-hidden="true">dh</span>Dengtao Hu</a>
-    <nav aria-label="Main navigation"><a href="#about">About</a><a href="#research">Research</a><a href="#projects">Projects</a><a href="#education">Education</a><a href="#contact">Contact</a></nav>
+    <nav aria-label="Main navigation"><a href="#about">About</a><a href="#research">Research</a><a href="#projects">Projects</a><a href="#education">Education</a><a href="blog/">Blog</a><a href="#contact">Contact</a></nav>
     <button class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme" hidden>
       <svg class="moon-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/></svg>
       <svg class="sun-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
@@ -50,13 +50,24 @@
       <figure class="portrait"><img src="assets/portrait-blue.jpg" alt="Portrait of Dengtao Hu" width="307" height="425" fetchpriority="high"><figcaption>University of Chinese Academy of Sciences</figcaption></figure>
     </section>
     <section id="research" aria-labelledby="research-title">
-      <div class="section-heading"><h2 id="research-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>Research</h2><span>Embodied perception &amp; action</span></div>
-      <article class="research-card">
+      <div class="section-heading"><h2 id="research-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19c1-4 3-10 7-15 2-2 5-2 7 0 1 2 1 4-1 6-5 4-9 7-13 9Zm0 0 5-1m1-9 5 5M3 22h16"/></svg>Research</h2><span>Embodied perception &amp; action</span></div>
+      <details class="work-card research-card" id="multi-evt">
+        <summary class="work-summary" aria-labelledby="multi-evt-title">
+          <span class="work-thumb work-thumb--diagram" aria-hidden="true"><span class="paper-crop overview-crop"><img src="assets/multi-evt-overview.png" alt="" width="819" height="999" loading="lazy"></span><span class="paper-crop architecture-crop"><img src="assets/multi-tracker-architecture.png" alt="" width="804" height="1076" loading="lazy"></span></span>
+          <span class="work-copy">
+            <span class="work-type">Research · CVPR 2027 under review</span>
+            <h3 id="multi-evt-title">Multi-EVT: Multi-Agent Embodied Visual Tracking</h3>
+            <span class="work-meta">Co-first Author · Apr. – Nov. 2026</span>
+            <span class="work-intro">Language-guided tracking with a drone and a quadruped robot, using collaborative perception and trajectory planning to recover lost targets.</span>
+            <span class="work-toggle"><span class="work-more">View details</span><span class="work-less">Close details</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg></span>
+          </span>
+        </summary>
+        <div class="work-body research-body">
         <div class="research-overview">
           <div class="research-summary">
-            <p class="status">CVPR 2027 · Under review</p>
-            <h3>Multi-EVT: Multi-Agent Embodied Visual Tracking</h3>
-            <p class="entry-meta">Co-first Author · Apr. 2026 – Nov. 2026</p>
+
+
+
             <p>Developed <strong>MultiTracker</strong>, an imitation learning framework for language-guided tracking with a drone and a quadruped robot. <strong>Multi-Level Perceptual Reasoning (MLPR)</strong> separates individual perception from collaborative reasoning, combining Qwen3 (0.6B/4B), frozen DINOv3 and SigLIP features, observation history, and spatial relationships.</p>
             <p><strong>Multi-Agent Trajectory Policy (MATP)</strong> separates independent tracking from cooperative planning, switching between Self-Agent Policy and Cooperative Policy according to target visibility to support target reacquisition.</p>
             <p class="research-scale">MultiEVT-Bench: paired observations, poses, target boxes, and visibility labels collected in UnrealZoo.</p>
@@ -85,13 +96,26 @@
             <li><strong>Training &amp; performance validation.</strong> Conducted model training and closed-loop evaluation, compared TrackVLA, Uni-NaVid, OAVAT, and OpenVLA, and performed cooperative-module ablations to analyze the effects of perception, trajectory policies, and curriculum training on sustained tracking and target reacquisition.</li>
           </ul>
         </div>
-      </article>
+      </div>
+      </details>
     </section>
     <section id="projects" aria-labelledby="projects-title">
-      <div class="section-heading"><h2 id="projects-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="14" rx="4"/><path d="M12 7V3m-2 0h4M1 12v5m22-5v5M9 17h6"/><circle cx="8.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="12" r="1" fill="currentColor" stroke="none"/></svg>Robotics Projects</h2><span>From mechanisms to intelligent systems</span></div>
-      <article class="project">
+      <div class="section-heading"><h2 id="projects-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8c4-1 10-1 14 0l1 11c-5 1-11 1-16 0L5 8Zm7-1V3m-2 0h4M1 11v5m22-5v5M9 16c2 1 4 1 6 0"/><path d="M8 11v1m8-1v1"/></svg>Robotics Projects</h2><span>From mechanisms to intelligent systems</span></div>
+      <details class="work-card project" id="underwater-robot">
+        <summary class="work-summary" aria-labelledby="underwater-robot-title">
+          <span class="work-thumb" aria-hidden="true"><img src="assets/underwater-robot.png" alt="" width="456" height="303" loading="lazy"></span>
+          <span class="work-copy">
+            <span class="work-type">Provincial Undergraduate Innovation Project</span>
+            <h3 id="underwater-robot-title">Bio-inspired Underwater Exploration Robot</h3>
+            <span class="work-meta">Core Member · Feb. 2024 – Jul. 2025</span>
+            <span class="work-intro">A compact underwater robot combining a tail cam-linkage, dual-servo fins, and a lead-screw buoyancy mechanism for multiple modes of motion.</span>
+            <span class="work-toggle"><span class="work-more">View details</span><span class="work-less">Close details</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg></span>
+          </span>
+        </summary>
+        <div class="work-body project-body">
         <a class="image-link project-photo" href="assets/underwater-robot.png" data-caption="Bio-inspired underwater exploration robot prototype" aria-label="Enlarge the underwater robot photograph"><img class="project-image" src="assets/underwater-robot.png" alt="Photograph of the underwater robot prototype showing its internal motor, side fins, and tail mechanism" width="456" height="303" loading="lazy"></a>
-        <div><h3>Bio-inspired Underwater Exploration Robot</h3><p class="entry-meta">Core Member · Provincial Undergraduate Innovation Project<br>Feb. 2024 – Jul. 2025</p><p>A compact robot inspired by the vampire squid, combining a <strong>tail cam-linkage mechanism</strong>, <strong>dual-servo side fins</strong>, and a <strong>lead-screw buoyancy mechanism</strong> for surfacing, diving, accelerated forward motion, and turning.</p>
+        <div>
+          <p>A compact robot inspired by the vampire squid, combining a <strong>tail cam-linkage mechanism</strong>, <strong>dual-servo side fins</strong>, and a <strong>lead-screw buoyancy mechanism</strong> for surfacing, diving, accelerated forward motion, and turning.</p>
           <h4 class="project-contribution-title">My contributions</h4>
           <ul class="project-contributions">
             <li><strong>Mechanical modeling &amp; assembly.</strong> Created and iterated 3D mechanical models, planned the layout of the tail, side fins, and buoyancy mechanism, and developed the assembly design for the body and motion mechanisms.</li>
@@ -103,10 +127,23 @@
             <span><strong>Utility Model Patent</strong><span class="patent-meta">CN 223086272 U · Granted Jul. 2025</span><span class="view-label">View certificate</span></span>
           </a>
         </div>
-      </article>
-      <article class="project">
+      </div>
+      </details>
+      <details class="work-card project" id="volleyball-robot">
+        <summary class="work-summary" aria-labelledby="volleyball-robot-title">
+          <span class="work-thumb" aria-hidden="true"><img src="assets/volleyball-robot.png" alt="" width="483" height="296" loading="lazy"></span>
+          <span class="work-copy">
+            <span class="work-type">Action Lab · Northeastern University</span>
+            <h3 id="volleyball-robot-title">Autonomous Volleyball Robot</h3>
+            <span class="work-meta">Core Mechanical Team Member · Jul. – Oct. 2023</span>
+            <span class="work-intro">A Delta parallel ball-handling mechanism and omnidirectional chassis, built as the physical platform for stereo perception and reinforcement learning.</span>
+            <span class="work-toggle"><span class="work-more">View details</span><span class="work-less">Close details</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg></span>
+          </span>
+        </summary>
+        <div class="work-body project-body">
         <a class="image-link project-photo" href="assets/volleyball-robot.png" data-caption="Autonomous volleyball robot during an outdoor demonstration" aria-label="Enlarge the volleyball robot photograph"><img class="project-image" src="assets/volleyball-robot.png" alt="Photograph of the robot with a volleyball above its ball-handling platform during an outdoor demonstration" width="483" height="296" loading="lazy"></a>
-        <div><h3>Autonomous Volleyball Robot</h3><p class="entry-meta">Core Mechanical Team Member · Action Lab, Northeastern University<br>Jul. 2023 – Oct. 2023</p><p>A robot for the Liaoning Provincial Robot Competition, combining a <strong>Delta parallel ball-handling mechanism</strong> and a <strong>three-wheel omnidirectional chassis</strong>. The team integrated stereo depth perception and reinforcement learning for continuous autonomous ball handling.</p>
+        <div>
+          <p>A robot for the Liaoning Provincial Robot Competition, combining a <strong>Delta parallel ball-handling mechanism</strong> and a <strong>three-wheel omnidirectional chassis</strong>. The team integrated stereo depth perception and reinforcement learning for continuous autonomous ball handling.</p>
           <h4 class="project-contribution-title">My contributions</h4>
           <ul class="project-contributions">
             <li><strong>Ball-handling mechanism.</strong> Designed, modeled, and fabricated the Delta parallel mechanism, including the end effector and supporting structure, and completed its mechanical assembly for continuous ball handling.</li>
@@ -114,8 +151,20 @@
           </ul>
           <a class="model-launch" href="assets/models/volleyball-robot.glb" data-model-preview data-model-title="Volleyball Robot" data-model-alt="Three-dimensional CAD assembly of Dengtao Hu’s volleyball robot" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10v10M3 7l9 5 9-5M7.5 4.5l9 5"/></svg>View 3D model</a>
         </div>
-      </article>
-      <article class="project graduation-project" id="inspection-robot">
+      </div>
+      </details>
+      <details class="work-card project" id="inspection-robot">
+        <summary class="work-summary" aria-labelledby="inspection-robot-title">
+          <span class="work-thumb work-thumb--model" aria-hidden="true"><img src="assets/inspection-head-detail.png" alt="" width="565" height="556" loading="lazy"></span>
+          <span class="work-copy">
+            <span class="work-type">Undergraduate Graduation Design</span>
+            <h3 id="inspection-robot-title">Inspection Robot Head &amp; Visual Sensing Assembly</h3>
+            <span class="work-meta">Northeastern University · Jun. 2026</span>
+            <span class="work-intro">A sensing head and four-axis neck integrating LiDAR and a depth camera, with kinematic co-simulation and indoor waypoint planning.</span>
+            <span class="work-toggle"><span class="work-more">View details</span><span class="work-less">Close details</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg></span>
+          </span>
+        </summary>
+        <div class="work-body project-body">
         <details class="inspection-album">
           <summary>
             <span class="album-stack" aria-hidden="true">
@@ -132,8 +181,9 @@
           </div>
         </details>
         <div>
-          <h3>Inspection Robot Head &amp; Visual Sensing Assembly</h3>
-          <p class="entry-meta">Undergraduate Graduation Design · Northeastern University<br>Completed Jun. 2026</p>
+
+
+
           <p>Designed a sensing head and four-axis neck integrating <strong>Livox Mid-360 LiDAR</strong> and an <strong>Intel RealSense D435i</strong> depth camera for adjustable inspection viewpoints.</p>
           <h4 class="project-contribution-title">My contributions</h4>
           <ul class="project-contributions">
@@ -143,15 +193,16 @@
           </ul>
           <a class="model-launch" href="assets/models/inspection-robot.glb" data-model-preview data-model-orbit="35deg 75deg 110%" data-model-title="Inspection Robot Head &amp; Neck" data-model-alt="Three-dimensional CAD assembly of Dengtao Hu’s inspection robot head and articulated neck" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10v10M3 7l9 5 9-5M7.5 4.5l9 5"/></svg>View 3D model</a>
         </div>
-      </article>
+      </div>
+      </details>
     </section>
     <section id="education" aria-labelledby="education-title">
-      <div class="section-heading"><h2 id="education-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v6c4 3 8 3 12 0v-6m4-2v8"/></svg>Education</h2></div>
-      <article class="education-entry"><div class="entry-heading"><h3>University of Chinese Academy of Sciences</h3><p class="date">Sep. 2026 – Present</p></div><p>Master's Student · Pattern Recognition and Intelligent Systems</p><p class="secondary">Current coursework: natural language processing and large language models, computer vision, and machine learning.</p></article>
-      <article class="education-entry"><div class="entry-heading"><h3>Northeastern University</h3><p class="date">Sep. 2022 – Jun. 2026</p></div><p>Bachelor's Degree · Intelligent Manufacturing Engineering</p><p class="secondary">School of Mechanical Engineering and Automation · GPA: 3.65/4.5 · Top 15% of the program.</p></article>
+      <div class="section-heading"><h2 id="education-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5L2 9Zm4 3v5c4 3 8 3 12 0v-5m4-3v8"/></svg>Education</h2></div>
+      <article class="education-entry"><a class="school-emblem" href="https://www.ucas.ac.cn/" aria-label="Visit the university website"><img src="assets/ucas-emblem.png" alt="University of Chinese Academy of Sciences emblem" width="72" height="72" loading="lazy"></a><div class="education-copy"><div class="entry-heading"><h3>University of Chinese Academy of Sciences</h3><p class="date">Sep. 2026 – Present</p></div><p>Master's Student · Pattern Recognition and Intelligent Systems</p><p class="secondary">Current coursework: natural language processing and large language models, computer vision, and machine learning.</p></div></article>
+      <article class="education-entry"><a class="school-emblem" href="https://www.neu.edu.cn/" aria-label="Visit the university website"><img src="assets/neu-emblem.png" alt="Northeastern University emblem" width="72" height="72" loading="lazy"></a><div class="education-copy"><div class="entry-heading"><h3>Northeastern University</h3><p class="date">Sep. 2022 – Jun. 2026</p></div><p>Bachelor's Degree · Intelligent Manufacturing Engineering</p><p class="secondary">School of Mechanical Engineering and Automation · GPA: 3.65/4.5 · Top 15% of the program.</p></div></article>
     </section>
     <section id="skills" aria-labelledby="skills-title">
-      <div class="section-heading"><h2 id="skills-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 4l-4 16"/></svg>Technical Skills</h2></div>
+      <div class="section-heading"><h2 id="skills-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 4c-1 5-3 11-4 16"/></svg>Technical Skills</h2></div>
       <dl class="skills-list">
         <div><dt>Programming &amp; learning</dt><dd>Python, C++, MATLAB, PyTorch, LoRA fine-tuning</dd></div>
         <div><dt>Embodied AI</dt><dd>VLA baseline reproduction, Habitat, UnrealZoo, simulation data pipelines, model module design, and closed-loop evaluation</dd></div>
@@ -160,7 +211,7 @@
       </dl>
     </section>
     <section id="honors" aria-labelledby="honors-title">
-      <div class="section-heading"><h2 id="honors-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v7a5 5 0 0 1-10 0V3Zm0 2H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4m-5 3v6m-4 0h8"/></svg>Honors &amp; Awards</h2></div>
+      <div class="section-heading"><h2 id="honors-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c3-1 7-1 10 0v7a5 5 0 0 1-10 0V3Zm0 2H3v3c0 3 2 4 4 4m10-7h4v3c0 3-2 4-4 4m-5 3v6m-4 0h8"/></svg>Honors &amp; Awards</h2></div>
       <ul class="honors-list">
         <li><span><strong>National Encouragement Scholarship</strong></span><span class="date">2023, 2024</span></li>
         <li><span>Exemplary Communist Youth League Member</span><span class="date">2024</span></li>
@@ -168,7 +219,11 @@
         <li><span>Outstanding Individual in Social Practice</span><span class="date">2023</span></li>
       </ul>
     </section>
-    <section id="contact" class="contact" aria-labelledby="contact-title"><h2 id="contact-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>Get in Touch</h2><p>I welcome conversations about embodied AI, collaborative robotics, and internship opportunities.</p><a class="contact-email" href="mailto:13206079412@163.com">13206079412@163.com</a></section>
+    <section id="blog" aria-labelledby="blog-title">
+      <div class="section-heading"><h2 id="blog-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4c3-1 5 0 8 2 3-2 5-3 8-2v15c-3-1-5-1-8 1-3-2-5-2-8-1V4Zm8 2v14"/></svg>Blog</h2><a class="section-link" href="blog/">All writing</a></div>
+      <div class="blog-teasers"><a class="blog-teaser" href="blog/poetry-2024.html"><span class="work-type">诗歌 / Poetry</span><h3 lang="zh-Hans">2024 的诗稿</h3><p lang="zh-Hans">夜读、蓝珊瑚，和下雨的日子。</p><span class="blog-teaser-meta">2024 · 7 poems</span></a><a class="blog-teaser" href="blog/#learning"><span class="work-type">学习 / Learning</span><h3 lang="zh-Hans">学习札记</h3><p lang="zh-Hans">笔记、阅读与技术记录。</p><span class="blog-teaser-meta">No entries yet</span></a></div>
+    </section>
+    <section id="contact" class="contact" aria-labelledby="contact-title"><h2 id="contact-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6c5-1 13-1 18 0v12c-5 1-13 1-18 0V6Zm0 1 9 7 9-7"/></svg>Get in Touch</h2><p>I welcome conversations about embodied AI, collaborative robotics, and internship opportunities.</p><a class="contact-email" href="mailto:13206079412@163.com">13206079412@163.com</a></section>
   </main>
   <footer><span>© 2026 Dengtao Hu</span><a href="#about">Back to top</a></footer>
   <dialog class="image-viewer" aria-labelledby="image-viewer-title">

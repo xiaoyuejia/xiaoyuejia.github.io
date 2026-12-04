@@ -1,0 +1,45 @@
+.blog-main { max-width: 830px; }
+.blog-heading { margin: 62px 0 32px; }
+.blog-heading h1, .collection-heading h1, .blog-entry h2, .poem h2, .cycle-heading h2 { font-family: 'Poetry Serif', 'Songti SC', 'STSong', 'SimSun', serif; font-weight: 400; }
+.blog-heading h1 { font-size: 38px; letter-spacing: .08em; margin-bottom: 18px; }
+.blog-heading > p:last-child { color: var(--muted); font-size: 15px; }
+.blog-filters { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.blog-filters button { font: inherit; font-size: 15px; padding: 10px 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+.blog-filters button span { margin-left: 5px; font-size: 13px; }
+.blog-filters button[aria-pressed='true'] { color: var(--accent); border-bottom-color: var(--accent); }
+.blog-entry { border-bottom: 1px solid var(--line); }
+.blog-entry[hidden], .blog-empty[hidden] { display: none; }
+.blog-entry > a { display: block; padding: 25px 0 24px; color: var(--ink); }
+.blog-entry > a:hover { text-decoration: none; }
+.blog-entry-meta { color: var(--muted); font-size: 12px; }
+.blog-entry h2 { font-size: 25px; letter-spacing: .05em; margin: 6px 0 10px; }
+.poem-excerpt { font-family: 'Poetry Serif', 'Songti SC', 'STSong', 'SimSun', serif; font-size: 17px; color: var(--muted); margin-bottom: 10px; }
+.read-label { color: var(--accent); font-size: 13px; }
+.blog-entry > a:hover h2 { color: var(--accent); }
+.blog-empty { padding: 48px 0 65px; }
+.blog-empty h2 { font-size: 25px; margin-bottom: 15px; }
+.blog-empty p { color: var(--muted); }
+.poetry-main { padding-top: 54px; }
+.collection-heading { margin-bottom: 50px; }
+.back-link { display: inline-block; font-size: 14px; margin-bottom: 25px; }
+.collection-heading .eyebrow { margin-bottom: 8px; }
+.collection-heading h1 { font-size: 42px; letter-spacing: .1em; margin-bottom: 17px; }
+.collection-byline { font-family: 'Poetry Serif', 'Songti SC', 'STSong', 'SimSun', serif; color: var(--muted); font-size: 16px; letter-spacing: .15em; }
+.poetry-layout { display: grid; grid-template-columns: 180px minmax(0,1fr); gap: 55px; }
+.poetry-toc { position: sticky; top: 110px; align-self: start; padding-right: 22px; border-right: 1px solid var(--line); }
+.poetry-toc > p { font-size: 13px; color: var(--muted); margin-bottom: 13px; }
+.poetry-toc nav { display: flex; flex-direction: column; gap: 10px; align-items: start; margin: 0; }
+.poetry-toc nav a { padding: 0; font-size: 13px; line-height: 1.7; }
+.poetry-reading { min-width: 0; max-width: 700px; }
+.poem-note { border-left: 2px solid var(--accent-line); padding-left: 22px; margin-bottom: 55px; color: var(--muted); font-family: 'Poetry Serif', 'Songti SC', 'STSong', 'SimSun', serif; font-size: 17px; line-height: 2; }
+.poem-note .note-label { font-family: var(--font-body); font-size: 12px; color: var(--accent); margin-bottom: 12px; }
+.poem { scroll-margin-top: 115px; margin-bottom: 75px; padding-bottom: 34px; border-bottom: 1px solid var(--line); }
+.poem h2 { font-size: 30px; letter-spacing: .08em; margin-bottom: 28px; }
+.poem-lines { font-family: 'Poetry Serif', 'Songti SC', 'STSong', 'SimSun', serif; font-size: 19px; line-height: 2.2; letter-spacing: .045em; }
+.poem-stanza { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 1.6em; }
+.poem-date { color: var(--muted); font-size: 13px; margin: 28px 0 0; }
+.cycle-heading { margin: 10px 0 40px; }
+.cycle-heading h2 { font-size: 33px; letter-spacing: .08em; }
+.reader-end { display: flex; justify-content: space-between; gap: 20px; padding: 0 0 40px; font-size: 14px; }
+@media(max-width:700px) { .poetry-layout { grid-template-columns: 1fr; gap: 40px; } .poetry-toc { position: static; border-right: 0; padding: 0 0 22px; border-bottom: 1px solid var(--line); } .poetry-toc nav { flex-direction: row; flex-wrap: wrap; gap: 10px 20px; } }
+@media(max-width:600px) { .blog-heading { margin-top: 35px; } .blog-heading h1 { font-size: 31px; } .blog-filters { gap: 23px; } .blog-filters button { font-size: 14px; } .blog-filters button span { font-size: 12px; } .blog-entry h2 { font-size: 24px; } .poem-excerpt { font-size: 16px; } .poetry-main { padding-top: 35px; } .collection-heading { margin-bottom: 30px; } .collection-heading h1 { font-size: 33px; } .poem-lines { font-size: 18px; line-height: 2.2; letter-spacing: .02em; } .poem h2 { font-size: 27px; } .poem-note { padding-left: 16px; font-size: 16px; } .poem { margin-bottom: 55px; } }
