@@ -21,3 +21,9 @@ Open **Settings → Pages → Build and deployment → Source**, and select **Gi
 - `assets/*.png`: user-provided research figures, robot prototype photographs, and utility model patent certificate. Paper figures are framed in CSS; full original images remain available through the image viewer.
 
 The research project is listed as **under review**, not accepted. Only the user-selected paper screenshots are published; the full manuscript and original résumé are not included.
+
+## Design references
+
+The visual refinement draws inspiration from [al-folio](https://github.com/alshedivat/al-folio) for light/dark themes and research presentation, [Minimal Light](https://github.com/yaoyao-liu/minimal-light) for restrained academic typography, and [Academic Pages](https://github.com/academicpages/academicpages.github.io) for clear organization of academic experience. The implementation remains standalone HTML/CSS/JavaScript, with no template code or framework imported.
+
+The site follows the visitor's system theme and remembers an explicit theme choice. Project images open in a native modal with keyboard support, or as direct image links when JavaScript is unavailable.

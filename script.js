@@ -1,3 +1,30 @@
+// Persist the visitor's theme choice and follow the system until they choose.
+const themeButton = document.querySelector('.theme-toggle');
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+let explicitTheme = null;
+try { explicitTheme = localStorage.getItem('homepage-theme'); } catch (_) {}
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#111a28' : '#f7f9fd';
+  if (themeButton) {
+    const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+    themeButton.setAttribute('aria-label', label);
+    themeButton.title = label;
+  }
+}
+applyTheme(document.documentElement.dataset.theme || 'light');
+if (themeButton) {
+  themeButton.hidden = false;
+  themeButton.addEventListener('click', () => {
+    explicitTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(explicitTheme);
+    try { localStorage.setItem('homepage-theme', explicitTheme); } catch (_) {}
+  });
+}
+systemTheme.addEventListener('change', event => {
+  if (explicitTheme !== 'dark' && explicitTheme !== 'light') applyTheme(event.matches ? 'dark' : 'light');
+});
+
 // Navigation is enhanced only when the browser supports IntersectionObserver.
 const links = [...document.querySelectorAll('nav a[href^="#"]')];
 const sections = [...document.querySelectorAll('main > section[id]')];
