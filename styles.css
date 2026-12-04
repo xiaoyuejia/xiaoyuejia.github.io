@@ -61,8 +61,9 @@ section { margin-bottom: 62px; scroll-margin-top: 110px; }
 .intro-copy p { line-height: 1.9; }
 .intro-copy strong { font-weight: 500; color: var(--ink); background: linear-gradient(transparent 24%,var(--highlight) 24%,var(--highlight) 92%,transparent 92%); padding-inline: .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .highlight { font-weight: 600; }
-.interest-tags { display: flex; flex-wrap: wrap; list-style: none; gap: 9px; padding: 0; margin: 20px 0 0; font-size: 14px; color: var(--accent); }
-.interest-tags li { padding: 6px 11px; border: 1px solid var(--accent-line); border-radius: 3px; background: var(--tint); line-height: 1.5; }
+.interest-tags { display: flex; flex-wrap: wrap; list-style: none; gap: 9px; padding: 0; margin: 20px 0 0; font-size: 14px; color: #faf7f0; }
+.interest-tags li { padding: 7px 15px; border: 1px solid #3d5a45; border-radius: 999px; background: #3d5a45; line-height: 1.5; }
+[data-theme='dark'] .interest-tags li { background: #604933; border-color: #80634c; color: #f5e8d6; }
 .intro-copy .opportunity { color: var(--muted); font-size: 14px; margin: 22px 0 15px; }
 .profile-links { display: flex; align-items: center; flex-wrap: wrap; gap: 11px; }
 .profile-links a { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; line-height: 1.5; padding: 8px 13px; border: 1px solid var(--line); border-radius: 5px; color: var(--ink); transition: border-color .2s ease; }
