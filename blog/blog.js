@@ -12,7 +12,7 @@ if (filterButtons.length) {
   function readLocation() {
     category = ['poetry', 'learning'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'all';
     const requestedYear = new URLSearchParams(location.search).get('year');
-    year = validYears.includes(requestedYear) ? requestedYear : 'all';
+    year = category !== 'learning' && validYears.includes(requestedYear) ? requestedYear : 'all';
   }
   function render() {
     filterButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.blogFilter === category)));
@@ -35,6 +35,7 @@ if (filterButtons.length) {
   }
   filterButtons.forEach(button => button.addEventListener('click', () => {
     category = button.dataset.blogFilter;
+    if (category === 'learning') year = 'all';
     saveLocation(); render();
   }));
   yearButtons.forEach(button => button.addEventListener('click', () => {
@@ -42,7 +43,7 @@ if (filterButtons.length) {
     saveLocation(); render();
   }));
   document.querySelectorAll('[data-blog-category-link]').forEach(link => link.addEventListener('click', event => {
-    event.preventDefault(); category = link.dataset.blogCategoryLink; saveLocation(); render();
+    event.preventDefault(); category = link.dataset.blogCategoryLink; if (category === 'learning') year = 'all'; saveLocation(); render();
   }));
   window.addEventListener('hashchange', () => { readLocation(); render(); });
   window.addEventListener('popstate', () => { readLocation(); render(); });

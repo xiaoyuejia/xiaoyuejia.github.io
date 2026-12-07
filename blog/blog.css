@@ -58,3 +58,5 @@
 .poem-afterword p { white-space: pre-wrap; }
 @media(min-width:701px) { .poetry-toc { max-height: calc(100dvh - 140px); overflow-y: auto; } }
 @media(max-width:600px) { .poem-afterword { font-size: 16px; } }
+
+.learning-excerpt { font-size: 16px; color: var(--muted); margin-bottom: 10px; }

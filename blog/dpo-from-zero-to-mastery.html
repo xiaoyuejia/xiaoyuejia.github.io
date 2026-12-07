@@ -1,0 +1,1138 @@
+<!doctype html>
+<html lang="zh-Hans" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="从数学基础、RLHF 与 DPO 推导，到论文实验、官方源码和训练实践的完整学习笔记。">
+<meta name="theme-color" content="#f4efe4">
+<title>DPO 从入门到精通：从零理解论文原理与官方代码实现 | 胡登涛</title>
+<script>(()=>{let s;try{s=localStorage.getItem('homepage-theme')}catch(_){}document.documentElement.dataset.theme=s==='dark'||s==='light'?s:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})();</script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css?v=20261204-pills">
+<link rel="stylesheet" href="blog.css?v=20261204-poem-title">
+<link rel="stylesheet" href="article.css?v=20261207-dpo">
+<script src="../script.js?v=20261204-dark-restore" defer></script>
+<script src="article.js?v=20261207-dpo" defer></script>
+</head><body>
+<a class="skip-link" href="#article-body">跳至正文</a><header class="site-header"><a class="wordmark" href="../"><span aria-hidden="true" class="brand-mark">dh</span>Dengtao Hu</a><nav aria-label="博客导航"><a href="../">Home</a><a aria-current="page" href="./">Blog</a></nav><button aria-label="Switch to dark theme" class="theme-toggle" hidden="" type="button"><svg aria-hidden="true" class="moon-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24"><path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"></path></svg><svg aria-hidden="true" class="sun-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path></svg></button></header>
+<main id="main" class="article-main">
+<header class="article-heading">
+<a class="back-link" href="./#learning">← 学习札记</a>
+<p class="eyebrow">Learning · 强化学习与大模型对齐</p>
+<h1>DPO 从入门到精通：从零理解论文原理与官方代码实现</h1>
+<p class="article-byline">胡登涛 · <time datetime="2026-12-07">2026 年 12 月 7 日</time> · 学习笔记</p>
+<p class="article-summary">从概率与 KL 散度出发，理解 DPO 的推导、论文实验和官方代码，再走到训练实践与算法演进。</p>
+<a class="source-download" href="dpo-from-zero-to-mastery.md" download>下载 Markdown</a>
+</header>
+<div class="article-layout">
+<aside class="article-toc"><details open><summary>文章目录</summary><nav aria-label="文章章节"><div class="toc">
+<ul>
+<li><a href="#_1">前言</a></li>
+<li><a href="#0-ai">0 需要掌握的数学基础 / AI 基础</a></li>
+<li><a href="#i-sft-rlhf">I 从对齐的痛点说起：为什么 SFT 不够，RLHF 又太痛苦？</a></li>
+<li><a href="#ii-dpo">II DPO 核心推导：你的语言模型其实秘密地就是一个奖励模型</a></li>
+<li><a href="#iii-dpo">III 论文实验与关键发现：DPO 到底强在哪？</a></li>
+<li><a href="#iv-dpo">IV 小结与回顾：如何多视角理解 DPO</a></li>
+<li><a href="#v-direct-preference-optimization">V 深入官方源码：逐文件拆解 direct-preference-optimization 仓库</a></li>
+<li><a href="#vi-dpo">VI 从理论到实战：手把手应用 DPO（含避坑指南与调参手册）</a></li>
+<li><a href="#vii-dpo">VII 前沿演进与生态应用：DPO 之后的世界</a></li>
+<li><a href="#reference">Reference</a></li>
+</ul>
+</div>
+</nav></details></aside>
+<article class="article-content" id="article-body">
+<blockquote>
+<p><strong>本文基于</strong>：</p>
+<ul>
+<li>论文：<em>Direct Preference Optimization: Your Language Model is Secretly a Reward Model</em>（Rafael Rafailov et al., NeurIPS 2023, <a href="https://arxiv.org/abs/2305.18290">arXiv:2305.18290</a>）</li>
+<li>官方代码仓库：<a href="https://github.com/eric-mitchell/direct-preference-optimization"><code>direct-preference-optimization</code></a></li>
+</ul>
+</blockquote>
+<hr/>
+<h2 id="_1">前言</h2>
+<p>在正式开始之前，我想先说明一下这篇文档的写作目标。</p>
+<p>如果你第一次听说 <strong>DPO（Direct Preference Optimization，直接偏好优化）</strong>，多半是因为你在刷大模型资料时反复看到一句话：“以前做大模型对齐都要用 RLHF + PPO，既要训奖励模型，又要跑强化学习，显存炸裂、调参玄学；后来 DPO 横空出世，用一行二分类 Loss 就把整个强化学习给干掉了。”</p>
+<p>听起来很神奇，对吧？可当你兴冲冲地打开原论文（arXiv:2305.18290）和官方代码仓库时，迎面撞上的往往是两堵墙：</p>
+<ol>
+<li><strong>第一堵墙是数学和强化学习黑话</strong>：KL 散度、Bradley-Terry 模型、配分函数 <span class="arithmatex">\(Z(x)\)</span>、闭式最优策略、隐式奖励……如果你之前没学过强化学习（RL），看到 <span class="arithmatex">\(\max_{\pi_\theta} \mathbb{E}[r(x,y)] - \beta \mathbb{D}_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})\)</span> 这类式子，大概率会直接合上 PDF。</li>
+<li><strong>第二堵墙是工程代码与公式的断层</strong>：就算勉强看懂了论文里的最终公式，一打开代码仓库里的 <code>trainers.py</code> 和 <code>preference_datasets.py</code>，满眼都是 <code>-100</code>、<code>labels[:, 1:]</code>、<code>torch.gather</code>、<code>FSDP</code>、<code>concatenated_forward</code>……心里忍不住犯嘀咕：“论文里明明就一行公式，代码里怎么拐了这么多弯？”</li>
+</ol>
+<p>为了让<strong>没有强化学习基础、代码基础也比较一般的同学</strong>也能从头到尾顺畅读完，而不需要每读两行就切出去查资料，我会尽量把认知拉齐到最朴素的起点：<strong>先用人话和生活直觉把“为什么要这么干”讲明白，再落到数学公式，最后把公式逐行对应到官方仓库的每一段代码里</strong>。</p>
+<p>阅读这篇文档时，你会频繁看到几类专门设计的提示框：</p>
+<blockquote>
+<p><strong>Tips</strong>：用来做记号排雷和细节提醒（比如论文符号和代码变量名怎么对应，哪个坑最容易踩）。</p>
+<p><strong>Thinking</strong>：用来暂停下来想一想“设计动机”——为什么作者要这样设计，而不是用更朴素的做法？</p>
+<p><strong>Question</strong>：专门替你问出读到这里最容易卡壳的疑问，然后把坑填平。</p>
+<p><strong>Recap</strong>：阶段性复盘，把前面攒下的几块拼图拼在一起，再进入下一关。</p>
+<p><strong>推导（可跳过 ⊛）</strong>：严谨的数学证明都放在这里。如果你是第一遍入门，完全可以直接跳过 <code>⊛</code> 块，先抓主线直觉；等二刷想彻底吃透时再回来一行行核对。</p>
+</blockquote>
+<p>全文一共分为八个部分：</p>
+<ul>
+<li><strong>第 0 章</strong>：把必要的数学、概率和极简 RL 词汇拉齐，确保零基础无障碍起飞。</li>
+<li><strong>第 I 章</strong>：从 SFT 到 RLHF，讲清楚 DPO 诞生前大家究竟痛苦在哪里。</li>
+<li><strong>第 II 章</strong>：DPO 的核心魔法——从闭式最优解到配分函数消去，再手算一笔具体数字账，把 Loss 和梯度彻底揉碎。</li>
+<li><strong>第 III 章</strong>：读懂原论文三大实验（情感控制、摘要生成、多轮对话），看清 DPO 到底赢在哪里。</li>
+<li><strong>第 IV 章</strong>：停下来多视角复盘——从数学、RL、分布和工程四个角度再看一遍 DPO，做到融会贯通。</li>
+<li><strong>第 V 章</strong>：逐文件拆解 <a href="https://github.com/eric-mitchell/direct-preference-optimization"><code>direct-preference-optimization</code></a> 官方仓库，把 5 个核心文件和配置系统讲透。</li>
+<li><strong>第 VI 章</strong>：实战应用与避坑手册——怎么跑通 SFT + DPO、怎么接自己的数据、怎么看训练曲线、以及仓库里藏着的几个真实小坑。</li>
+<li><strong>第 VII 章</strong>：DPO 之后的世界——cDPO、IPO（官方仓库已内置）以及 KTO、SimPO、GRPO 等前沿演进。</li>
+</ul>
+<p>准备好了吗？让我们从第 0 章开始，先把脚下的地基铺平。</p>
+<hr/>
+<h2 id="0-ai">0 需要掌握的数学基础 / AI 基础</h2>
+<p>为了避免读者朋友们在后文遇到学习障碍，我们先花一点时间讲五个最基础的概念，把认知拉齐。放心，这里不会堆砌教科书式的定义，只讲<strong>后面理解 DPO 论文和源码真正用得上的最小集合</strong>。</p>
+<h3 id="01">0.1 语言模型到底在算什么：条件概率与对数似然</h3>
+<p>我们平时和 ChatGPT、Claude 聊天时，感觉模型好像在“思考”并吐出一整段话。但剥开外壳，一个<strong>自回归大语言模型（Autoregressive LLM）</strong>干的事情其实非常朴素：<strong>做“词语接龙”的完形填空</strong>。</p>
+<p>假设用户的提问（提示词，<strong>prompt</strong>）是 <span class="arithmatex">\(x\)</span>，模型生成的回答（<strong>response</strong>）是 <span class="arithmatex">\(y\)</span>。回答 <span class="arithmatex">\(y\)</span> 在计算机眼里不是一整块，而是被分词器（Tokenizer）切成了一串编号，叫作 <strong>token 序列</strong>：</p>
+<div class="arithmatex">\[y = (y_1, y_2, \dots, y_T)\]</div>
+<p>模型在每一步做的，<mark>🟠都是看着“提问 <span class="arithmatex">\(x\)</span>”和“自己已经说出口的前面几个词 <span class="arithmatex">\(y_{&lt;t}\)</span>”，给词表里每一个词打一个分数（叫作 <strong>logits</strong>），再经过 Softmax 变成一个概率分布，预测下一个词 <span class="arithmatex">\(y_t\)</span> 出现的概率：<span class="arithmatex">\(\pi_\theta(y_t \mid x, y_{&lt;t})\)</span>。其中 <span class="arithmatex">\(\theta\)</span> 代表模型内部的所有神经网络参数（权重），<span class="arithmatex">\(\pi_\theta\)</span> 读作“参数为 <span class="arithmatex">\(\theta\)</span> 的策略（或语言模型）”。</mark></p>
+<p>根据高中概率论的<strong>乘法公式（链式法则）</strong>，模型说出<strong>一整句完整回答 <span class="arithmatex">\(y\)</span></strong> 的总概率，等于每一步说出对应 token 的概率全部乘起来：（分布乘法原理）</p>
+<div class="arithmatex">\[\pi_\theta(y \mid x) = \prod_{t=1}^{T} \pi_\theta(y_t \mid x, y_{&lt;t})\]</div>
+<p>但是这里有一个非常现实的工程和数学麻烦：假设词表有 5 万个词，每个词的概率大概是 <span class="arithmatex">\(0.1\)</span>，一段 100 个词的回答把 100 个 <span class="arithmatex">\(0.1\)</span> 乘起来，结果是 <span class="arithmatex">\(10^{-100}\)</span>！在计算机浮点数里，这么小的数字直接就会<strong>下溢（underflow）变成 0</strong>，而且一长串连乘求导极其麻烦。</p>
+<p>怎么办？数学家和程序员用了一个百试百灵的绝招——<strong>取自然对数 <span class="arithmatex">\(\log\)</span></strong>（在深度学习论文里，<span class="arithmatex">\(\log\)</span> 默认指以 <span class="arithmatex">\(e\)</span> 为底的 <span class="arithmatex">\(\ln\)</span>）。因为对数可以把“乘法”变成“加法”：</p>
+<div class="arithmatex">\[\log \pi_\theta(y \mid x) = \sum_{t=1}^{T} \log \pi_\theta(y_t \mid x, y_{&lt;t})\]</div>
+<p>这个量就叫作回答 <span class="arithmatex">\(y\)</span> 的<strong>对数概率（log-probability）</strong>，也常称为<strong>对数似然（log-likelihood）</strong>。</p>
+<blockquote>
+<p><strong>Tips</strong>：请记住下面这两个直觉，后文和代码里会用到上百次：</p>
+<ol>
+<li>因为概率 <span class="arithmatex">\(\pi_\theta(y_t \mid \cdot) \in (0, 1]\)</span>，所以它的对数 <span class="arithmatex">\(\log \pi_\theta(y_t \mid \cdot)\)</span> <strong>一定是负数或 0</strong>（比如 <span class="arithmatex">\(\log(0.5) \approx -0.69\)</span>，<span class="arithmatex">\(\log(0.1) \approx -2.30\)</span>，<span class="arithmatex">\(\log(1) = 0\)</span>）。</li>
+<li><strong>数值越接近 0（越大），代表模型越倾向于说出这句话；数值越负（越小，比如 <span class="arithmatex">\(-50\)</span> 比 <span class="arithmatex">\(-5\)</span> 更小），代表模型越觉得这句话“不像人话”或越不可能生成它。</strong></li>
+<li>在官方代码 <code>trainers.py</code> 里，你看到的 <code>policy_chosen_logps</code> 就是这里的 <span class="arithmatex">\(\log \pi_\theta(y_w \mid x)\)</span>，它是把回答里每一个 token 的对数概率<strong>求和（sum）</strong>得到的！</li>
+</ol>
+</blockquote>
+<h3 id="02-kl">0.2 KL 散度：衡量两个分布隔得有多远</h3>
+<p>在 DPO 和 RLHF 里，另一个高频词叫 <strong>KL 散度（Kullback-Leibler Divergence）</strong>，记作 <span class="arithmatex">\(\mathbb{D}_{\text{KL}}(P \| Q)\)</span>。</p>
+<p>先别被名字吓到，把它翻译成人话就是：<strong>衡量两个概率分布 <span class="arithmatex">\(P\)</span> 和 <span class="arithmatex">\(Q\)</span> 之间的“差异有多大”</strong>。</p>
+<p>假设我们有两个语言模型：</p>
+<ul>
+<li><span class="arithmatex">\(P\)</span> 是正在被训练的新模型 <span class="arithmatex">\(\pi_\theta\)</span>；</li>
+<li><span class="arithmatex">\(Q\)</span> 是训练开始前备份下来的老模型（参考模型）<span class="arithmatex">\(\pi_{\text{ref}}\)</span>。</li>
+</ul>
+<p>对于同一个提问 <span class="arithmatex">\(x\)</span>，这两个模型对所有可能回答 <span class="arithmatex">\(y\)</span> 都会给出各自的概率。它们的 KL 散度定义为：</p>
+<div class="arithmatex">\[\mathbb{D}_{\text{KL}}\big(\pi_\theta(\cdot \mid x) \,\|\, \pi_{\text{ref}}(\cdot \mid x)\big) = \sum_{y} \pi_\theta(y \mid x) \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)} = \mathbb{E}_{y \sim \pi_\theta(\cdot \mid x)}\left[\log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}\right]\]</div>
+<p>这里 <span class="arithmatex">\(\mathbb{E}_{y \sim \pi_\theta}[\cdot]\)</span> 表示<strong>数学期望</strong>，也就是“按照新模型 <span class="arithmatex">\(\pi_\theta\)</span> 自己的说话习惯不断抽样生成回答 <span class="arithmatex">\(y\)</span>，然后算括号里那个对数比值的平均值”。</p>
+<p>怎么直觉地读懂它？看它的两个核心性质：</p>
+<ol>
+<li><strong>非负性</strong>：<span class="arithmatex">\(\mathbb{D}_{\text{KL}}(P \| Q) \ge 0\)</span>。当且仅当两个分布一模一样（<span class="arithmatex">\(P = Q\)</span>）时，比值 <span class="arithmatex">\(\frac{P}{Q} = 1\)</span>，<span class="arithmatex">\(\log 1 = 0\)</span>，KL 散度才等于 <span class="arithmatex">\(0\)</span>。</li>
+<li><strong>橡皮筋效应（惩罚偏离）</strong>：如果老模型 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 觉得某句胡话的概率几乎为 <span class="arithmatex">\(0\)</span>，而新模型 <span class="arithmatex">\(\pi_\theta\)</span> 却给它分配了很高的概率，那么 <span class="arithmatex">\(\frac{\pi_\theta}{\pi_{\text{ref}}}\)</span> 就会爆炸，KL 散度就会瞬间飙升。</li>
+</ol>
+<blockquote>
+<p><strong>Tips</strong>：KL 散度在直觉上很像“距离”，但严格来说它不对称（<span class="arithmatex">\(\mathbb{D}_{\text{KL}}(P \| Q) \neq \mathbb{D}_{\text{KL}}(Q \| P)\)</span>），所以数学上叫“散度”而不叫“距离”。在对齐训练中，你可以始终把 <span class="arithmatex">\(\mathbb{D}_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})\)</span> 想象成拴在新模型腰上的一根<strong>橡皮筋</strong>——你可以往前跑去迎合人类偏好，但不能跑太远把原本学会的语言能力全忘光了。</p>
+</blockquote>
+<h3 id="03-sigmoid">0.3 Sigmoid 与二分类交叉熵：把打分差变成胜率</h3>
+<p>假设你是一个裁判，面前有两份回答 <span class="arithmatex">\(A\)</span> 和 <span class="arithmatex">\(B\)</span>。你给 <span class="arithmatex">\(A\)</span> 打了 <span class="arithmatex">\(s_A\)</span> 分，给 <span class="arithmatex">\(B\)</span> 打了 <span class="arithmatex">\(s_B\)</span> 分。这两个分数可以是任意实数（比如 <span class="arithmatex">\(+100\)</span>，也可以是 <span class="arithmatex">\(-50\)</span>）。现在我想把“<span class="arithmatex">\(A\)</span> 比 <span class="arithmatex">\(B\)</span> 更好”这件事换算成一个 <span class="arithmatex">\(0\)</span> 到 <span class="arithmatex">\(1\)</span> 之间的<strong>胜率（概率）</strong>，该怎么办？</p>
+<p>机器学习里最经典的工具就是 <strong>Sigmoid 函数</strong>，记作 <span class="arithmatex">\(\sigma(z)\)</span>：</p>
+<div class="arithmatex">\[\sigma(z) = \frac{1}{1 + e^{-z}}\]</div>
+<p>我们来感受一下这个函数的脾气：</p>
+<ul>
+<li>当分数差 <span class="arithmatex">\(z = s_A - s_B = 0\)</span>（平手）：<span class="arithmatex">\(\sigma(0) = \frac{1}{1 + 1} = 0.5\)</span>，五五开。</li>
+<li>当 <span class="arithmatex">\(z &gt; 0\)</span>（<span class="arithmatex">\(A\)</span> 分更高）：<span class="arithmatex">\(e^{-z}\)</span> 变小，<span class="arithmatex">\(\sigma(z)\)</span> 向 <span class="arithmatex">\(1\)</span> 靠拢。比如 <span class="arithmatex">\(z = 2\)</span> 时，<span class="arithmatex">\(\sigma(2) \approx 0.88\)</span>；<span class="arithmatex">\(z = 5\)</span> 时，<span class="arithmatex">\(\sigma(5) \approx 0.993\)</span>。</li>
+<li>当 <span class="arithmatex">\(z &lt; 0\)</span>（<span class="arithmatex">\(B\)</span> 分更高）：<span class="arithmatex">\(e^{-z}\)</span> 变大，<span class="arithmatex">\(\sigma(z)\)</span> 向 <span class="arithmatex">\(0\)</span> 靠拢。比如 <span class="arithmatex">\(z = -2\)</span> 时，<span class="arithmatex">\(\sigma(-2) \approx 0.12\)</span>。</li>
+<li>它还有一条特别好用的对称性质：<span class="arithmatex">\(\sigma(-z) = 1 - \sigma(z)\)</span>，以及导数性质：<span class="arithmatex">\(\sigma'(z) = \sigma(z)(1 - \sigma(z))\)</span>，后面求 DPO 梯度时会直接用到！</li>
+</ul>
+<p>有了胜率 <span class="arithmatex">\(p = \sigma(z)\)</span>，如果我们从人类标注员那里得知“正确答案确实是 <span class="arithmatex">\(A\)</span> 赢了”，我们希望模型给出的胜率 <span class="arithmatex">\(\sigma(z)\)</span> <strong>越大越好</strong>（越接近 <span class="arithmatex">\(1\)</span> 越好）。在深度学习里，优化器习惯做<strong>最小化损失函数（Loss）</strong>，所以我们给对数概率加上一个负号：</p>
+<div class="arithmatex">\[\mathcal{L}(z) = -\log \sigma(z)\]</div>
+<p>检查一下这个 Loss 的脾气：</p>
+<ul>
+<li>如果模型判断对了，<span class="arithmatex">\(z = +5\)</span>，则 <span class="arithmatex">\(\sigma(5) \approx 0.993\)</span>，<span class="arithmatex">\(\mathcal{L} = -\log(0.993) \approx 0.007\)</span>（几乎没有惩罚！）。</li>
+<li>如果模型蒙圈了，<span class="arithmatex">\(z = 0\)</span>，则 <span class="arithmatex">\(\sigma(0) = 0.5\)</span>，<span class="arithmatex">\(\mathcal{L} = -\log(0.5) \approx 0.693\)</span>（中等惩罚）。</li>
+<li>如果模型判反了，<span class="arithmatex">\(z = -5\)</span>，则 <span class="arithmatex">\(\sigma(-5) \approx 0.0067\)</span>，<span class="arithmatex">\(\mathcal{L} = -\log(0.0067) \approx 5.0\)</span>（巨大惩罚，赶紧改！）。</li>
+</ul>
+<blockquote>
+<p><strong>Recap</strong>：请把 <span class="arithmatex">\(-\log \sigma(z)\)</span> 牢牢印在脑子里！它就是大名鼎鼎的<strong>二分类交叉熵损失（Binary Cross-Entropy Loss）</strong>。你很快就会震惊地发现，整篇 DPO 论文折腾了十几页，最后落到代码里的核心，其实就是给一个精心构造出来的分数差 <span class="arithmatex">\(z\)</span> 套上 <code>-F.logsigmoid(z)</code>！</p>
+</blockquote>
+<h3 id="04">0.4 神经网络训练的最小直觉：前向、损失、梯度与冻结参数</h3>
+<p>既然你的代码基础比较一般，我们先用四句话把 PyTorch 训练模型的标准循环拆明白，这样第 V 章看源码时你一眼就能认出每一行在干嘛：</p>
+<ol>
+<li><strong>前向传播（Forward Pass）</strong>：把一批文本（一个 <strong>batch</strong>）变成数字 ID 喂给模型，模型一层层做矩阵乘法，吐出预测分数 <code>logits</code>。</li>
+<li><strong>计算损失（Compute Loss）</strong>：把模型的预测和标准答案（或偏好关系）对比，算出一个标量数字 <code>loss</code>（越小越好）。</li>
+<li><strong>反向传播（Backward Pass）</strong>：调用 <code>loss.backward()</code>。PyTorch 会沿着计算图自动求偏导，算出每个参数该往哪个方向调才能让 <code>loss</code> 变小——这个方向和幅度叫作<strong>梯度（gradient）</strong>，记作 <span class="arithmatex">\(\nabla_\theta \mathcal{L}\)</span>。</li>
+<li><strong>参数更新（Optimizer Step）</strong>：优化器（如 Adam、RMSprop）根据梯度迈出一小步（步长叫<strong>学习率 <code>lr</code></strong>），调用 <code>optimizer.step()</code> 真正改写权重，然后 <code>optimizer.zero_grad()</code> 清空旧梯度，准备下一轮。</li>
+</ol>
+<p>另外有两个 PyTorch 代码高频词，先混个眼熟：</p>
+<ul>
+<li><strong><code>with torch.no_grad():</code></strong>：告诉 PyTorch“接下来这块代码只用来算结果，<strong>不需要记计算图，也不要算梯度</strong>”。它能省下一大堆显存，专门用来跑<strong>冻结不变的模型</strong>（比如 DPO 里的参考模型 <code>reference_model</code>）。</li>
+<li><strong><code>.detach()</code></strong>：把一个张量（Tensor）从计算图里“剪断”。当你想把某个中间结果（比如隐式奖励值）打印到日志里监控，但不想让它参与反向传播时，就加一个 <code>.detach()</code>。</li>
+</ul>
+<h3 id="05-rl-rlhf">0.5 强化学习极简词汇表：不学完 RL 也能看懂 RLHF</h3>
+<p>很多同学一看到“强化学习（Reinforcement Learning, RL）”就头大，以为必须先啃完《Sutton &amp; Barto》几百页才能懂 RLHF 和 DPO。其实在大语言模型对齐这个场景里，RL 的概念被极度简化了，你只需要记住一张 4 行的“翻译对照表”：</p>
+<div aria-label="数据表格（可横向滚动）" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: left;">强化学习（RL）术语</th>
+<th style="text-align: center;">数学符号</th>
+<th style="text-align: left;">在大语言模型对话中的“人话翻译”</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>状态（State）</strong></td>
+<td style="text-align: center;"><span class="arithmatex">\(x\)</span></td>
+<td style="text-align: left;">用户的提问（Prompt），比如“请帮我总结这篇新闻”。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>动作（Action）</strong></td>
+<td style="text-align: center;"><span class="arithmatex">\(y\)</span></td>
+<td style="text-align: left;">语言模型给出的整段回答（Response）。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>策略（Policy）</strong></td>
+<td style="text-align: center;"><span class="arithmatex">\(\pi_\theta(y \mid x)\)</span></td>
+<td style="text-align: left;">语言模型本身！它决定了看到问题 <span class="arithmatex">\(x\)</span> 时，输出不同回答 <span class="arithmatex">\(y\)</span> 的概率分布。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>奖励函数（Reward）</strong></td>
+<td style="text-align: center;"><span class="arithmatex">\(r(x, y)\)</span></td>
+<td style="text-align: left;">一个打分裁判。看到问题 <span class="arithmatex">\(x\)</span> 和回答 <span class="arithmatex">\(y\)</span>，给出一个实数分数，越高说明人类越满意。</td>
+</tr>
+</tbody>
+</table></div>
+<p>你看，把强化学习翻译到 LLM 语境下，其实就是一个极其朴素的循环：<strong>模型（策略 <span class="arithmatex">\(\pi_\theta\)</span>）看到题目（状态 <span class="arithmatex">\(x\)</span>），写出一份回答（动作 <span class="arithmatex">\(y\)</span>），裁判（奖励函数 <span class="arithmatex">\(r\)</span>）给这份回答打个分，然后模型根据分数高低调整自己的答题习惯，争取下次拿更高分。</strong></p>
+<p>这就够了！有了这五块基石，你已经具备了从零读懂整篇 DPO 论文和官方源码的全部前置知识。下面我们正式进入正文。</p>
+<hr/>
+<h2 id="i-sft-rlhf">I 从对齐的痛点说起：为什么 SFT 不够，RLHF 又太痛苦？</h2>
+<p>任何一篇好论文都不是凭空冒出来的，它一定是为了解决前人的某个<strong>真痛点</strong>。要真正理解 DPO 为什么惊艳，我们必须先看看在 2023 年 DPO 提出之前，大模型是怎么被训练成“听话且有用”的助手的。</p>
+<h3 id="pretrain-sft-alignment">大模型的三阶段成长史：Pretrain → SFT → Alignment</h3>
+<p>今天大家熟悉的 InstructGPT / ChatGPT 训练范式，通常分为三个阶段：</p>
+<ol>
+<li>
+<p><strong>第一阶段：预训练（Pre-training）</strong>
+   让模型在互联网海量文本上做“预测下一个词”的接龙游戏。这一步赋予了模型庞大的世界知识和语言流畅度，但它只是一台“续写机器”——你问它“什么是黑洞？”，它可能会顺手给你续写“什么是白洞？什么是虫洞？请看下文……”，因为它并不知道你在向它提问。</p>
+</li>
+<li>
+<p><strong>第二阶段：有监督微调（SFT, Supervised Fine-Tuning）</strong>
+   找人类标注员写一批高质量的“一问一答”示范数据 <span class="arithmatex">\((x, y)\)</span>，让模型照着学：看到提问 <span class="arithmatex">\(x\)</span>，就尽量提高标准答案 <span class="arithmatex">\(y\)</span> 的生成概率（最小化负对数似然 <span class="arithmatex">\(-\log \pi_\theta(y \mid x)\)</span>）。经过 SFT，模型终于懂规矩了，学会了以“助手”的口吻回答问题。我们把这一步训出来的模型记作 <span class="arithmatex">\(\pi^{\text{SFT}}\)</span>。</p>
+</li>
+<li>
+<p><strong>第三阶段：人类偏好对齐（Alignment / RLHF）</strong>
+   让模型的回答不仅“像人话”，还要更符合人类的真实偏好——更诚实、更有帮助、更安全、逻辑更清晰、不胡说八道。</p>
+</li>
+</ol>
+<h3 id="sft">为什么 SFT 不够：模仿好答案，不等于知道什么叫“坏答案”</h3>
+<blockquote>
+<p><strong>Question</strong>：等等，既然 SFT 已经给了模型那么多高质量的标准答案去背诵，为什么不能一直做 SFT，非要搞什么第三阶段的偏好对齐呢？</p>
+</blockquote>
+<p>这是一个极其深刻的问题。SFT 的本质是<strong>最大似然估计（Maximum Likelihood Estimation）</strong>——它只见过“好样本”，从未被明确告知“什么是不能踩的雷”。这会导致三个典型问题：</p>
+<ol>
+<li><strong>“好”很难直接写出来，但“谁更好”很容易挑出来</strong>：让你从零写一篇拿满分的高考作文很难，但把两篇作文摆在你面前，让你挑出写得更好的那篇，只需 30 秒。对于开放性任务（写代码、做摘要、聊人生），收集“成对比较的偏好数据”（<span class="arithmatex">\(y_w\)</span> 胜过 <span class="arithmatex">\(y_l\)</span>）比让人类从头写出完美答案要便宜得多，也更能反映人类的细腻口味。</li>
+<li><strong>缺乏“负反馈”</strong>：SFT 的损失函数对回答里的每一个词几乎一视同仁。哪怕回答里只错了一个关键事实（比如把 1949 年写成了 1994 年），或者夹带了一句危险有害的建议，在逐词交叉熵里它可能只占 1% 的损失；但在人类眼里，这一句话就足以让整段回答从 90 分掉到 0 分。SFT 没法教模型“<strong>绝对不要生成那种看似通顺但实则糟糕的回答</strong>”。 （不能平均，必须有所偏好）</li>
+<li><strong>模仿上限问题</strong>：SFT 是在强迫模型去死记硬背标注员的措辞风格；而偏好学习则是让模型在自己原本会说的话里，不断向“人类更喜欢的方向”倾斜，甚至能超越单条示范数据的质量。</li>
+</ol>
+<h3 id="rlhfpposftreward-model-ppo">经典 RLHF（PPO）的三步流水线：SFT、Reward Model 与 PPO</h3>
+<p>为了解决 SFT 的局限，OpenAI 等机构确立了经典的 <strong>RLHF（Reinforcement Learning from Human Feedback）</strong> 流水线。原论文第 3 节（Preliminaries 准备工作）将其精炼地总结为三个阶段：</p>
+<pre aria-label="流程图" class="mermaid">flowchart LR
+    subgraph S1["阶段一：SFT"]
+        D1["示范数据 (x, y)"] --&gt; M1["得到初始策略 π_SFT"]
+    end
+    subgraph S2["阶段二：训练奖励模型 (RM)"]
+        D2["人类偏好数据 (x, y_w, y_l)"] --&gt; M2["用 Bradley-Terry Loss 训练裁判 r_φ(x, y)"]
+    end
+    subgraph S3["阶段三：PPO 强化学习微调"]
+        M1 --&gt;|"作为初始策略 π_θ 及参考模型 π_ref"| PPO["在线采样 y ~ π_θ(·|x)"]
+        M2 --&gt;|"给生成结果打分 r_φ(x, y)"| PPO
+        PPO --&gt;|"最大化 奖励 - β·KL散度"| M3["最终对齐模型 π_θ*"]
+    end</pre>
+<p>我们把<strong>阶段二</strong>和<strong>阶段三</strong>的数学细节拆开看清楚——因为 DPO 的全部推导，正是直接建立在这两个公式之上的！</p>
+<h3 id="bradley-terry-a-b">Bradley-Terry 偏好模型：把“我更喜欢 A 而不是 B”写成数学公式</h3>
+<p>假设针对同一个提问 <span class="arithmatex">\(x\)</span>，我们让 SFT 模型采样出两个不同的回答 <span class="arithmatex">\((y_1, y_2)\)</span>，然后请人类标注员二选一。人类更喜欢的那个记作 <strong><span class="arithmatex">\(y_w\)</span>（winner / chosen）</strong>，相对不喜欢的那个记作 <strong><span class="arithmatex">\(y_l\)</span>（loser / rejected）</strong>，写作 <span class="arithmatex">\(y_w \succ y_l \mid x\)</span>。</p>
+<p>我们假设人类内心深处藏着一个“真正的打分尺子” <span class="arithmatex">\(r^*(x, y)\)</span>（只是人类说不出具体是多少分，只能凭感觉比大小）。经典的 <strong>Bradley-Terry (BT) 偏好模型</strong> 假设：人类选择 <span class="arithmatex">\(y_1\)</span> 胜过 <span class="arithmatex">\(y_2\)</span> 的概率，取决于两者真实分数的差值经过 Sigmoid 后的结果：</p>
+<div class="arithmatex">\[p^*(y_1 \succ y_2 \mid x) = \frac{\exp\big(r^*(x, y_1)\big)}{\exp\big(r^*(x, y_1)\big) + \exp\big(r^*(x, y_2)\big)} = \sigma\big(r^*(x, y_1) - r^*(x, y_2)\big)\]</div>
+<blockquote>
+<p><strong>Tips</strong>：上面第二个等号其实就是一个初中代数变形——把分子分母同时除以 <span class="arithmatex">\(\exp(r^*(x, y_1))\)</span>：
+$<span class="arithmatex">\(\frac{1}{1 + \exp\big(r^*(x, y_2) - r^*(x, y_1)\big)} = \frac{1}{1 + e^{-(r^*(x, y_1) - r^*(x, y_2))}} = \sigma\big(r^*(x, y_1) - r^*(x, y_2)\big)\)</span>$
+翻译成人话就是：<strong>两个回答的真实分数差得越大，人类把票投给高分回答的概率就越接近 100%；如果俩回答半斤八两，人类就接近 50% 随机选。</strong> （差异在影响判断）</p>
+</blockquote>
+<p>既然我们不知道人类大脑里的真实打分尺子 <span class="arithmatex">\(r^*\)</span>，RLHF 阶段二的做法就是：<strong>单独训练一个神经网络 <span class="arithmatex">\(r_\phi(x, y)\)</span>（奖励模型，Reward Model）去拟合人类裁判！</strong></p>
+<p>怎么训练？手头有一堆人类标好的静态数据集 <span class="arithmatex">\(\mathcal{D} = \{(x^{(i)}, y_w^{(i)}, y_l^{(i)})\}_{i=1}^N\)</span>，我们只需要让奖励模型给好回答 <span class="arithmatex">\(y_w\)</span> 打的分尽量比坏回答 <span class="arithmatex">\(y_l\)</span> 高，用第 0.3 节学的二分类交叉熵损失最小化它就行（对应原论文 Eq. 2）：</p>
+<div class="arithmatex">\[\mathcal{L}_R(r_\phi, \mathcal{D}) = -\mathbb{E}_{(x, y_w, y_l) \sim \mathcal{D}} \Big[ \log \sigma\big( r_\phi(x, y_w) - r_\phi(x, y_l) \big) \Big]\]</div>
+<p>训练完这个奖励模型 <span class="arithmatex">\(r_\phi\)</span> 后，它就被固定下来，充当阶段三的“电子裁判”。</p>
+<h3 id="rlhf-kl">RLHF 的优化目标：既要拿高分，又不能忘本（KL 约束）</h3>
+<p>进入阶段三。现在我们手里有了：</p>
+<ul>
+<li>电子裁判 <span class="arithmatex">\(r_\phi(x, y)\)</span>；</li>
+<li>起点模型 <span class="arithmatex">\(\pi_{\text{ref}} = \pi^{\text{SFT}}\)</span>（冻住不动，作为参考基准）；</li>
+<li>准备继续优化的新模型 <span class="arithmatex">\(\pi_\theta\)</span>（初始参数从 <span class="arithmatex">\(\pi^{\text{SFT}}\)</span> 复制一份过来）。</li>
+</ul>
+<p>我们想调整 <span class="arithmatex">\(\pi_\theta\)</span> 的参数，让它生成的回答 <span class="arithmatex">\(y\)</span> 在裁判 <span class="arithmatex">\(r_\phi\)</span> 那里拿到尽可能高的平均分。但是，<strong>如果只追求裁判高分，不加任何约束，会发生什么灾难？</strong></p>
+<blockquote>
+<p><strong>Thinking</strong>：想象一个为了讨好机器阅卷老师而走火入魔的学生。如果模型发现只要疯狂重复“非常感谢您的提问！您真棒！非常感谢……”，电子裁判 <span class="arithmatex">\(r_\phi\)</span> 就会莫名其妙给出 99 分（因为奖励模型本身也是神经网络，存在漏洞），模型就会迅速学会“钻空子”，吐出一堆毫无意义的乱码来刷高分！这在强化学习里叫作 <strong>Reward Hacking（奖励黑客 / 钻奖励漏洞）</strong>，同时还会导致模型退化、失去多样性（模式坍缩）。</p>
+</blockquote>
+<p>所以，RLHF 在优化目标里拴上了我们在第 0.2 节见过的那根<strong>橡皮筋——KL 散度惩罚</strong>（对应原论文 Eq. 3）：</p>
+<div class="arithmatex">\[\max_{\pi_\theta} \; \mathbb{E}_{x \sim \mathcal{D},\, y \sim \pi_\theta(y \mid x)} \big[ r_\phi(x, y) \big] - \beta \, \mathbb{D}_{\text{KL}}\big( \pi_\theta(y \mid x) \,\|\, \pi_{\text{ref}}(y \mid x) \big)\]</div>
+<p>翻译成人话就是：</p>
+<ul>
+<li><strong>第一项 <span class="arithmatex">\(\mathbb{E}[r_\phi(x, y)]\)</span></strong>：往前冲，尽量让新模型生成的回答在裁判那里拿高分。</li>
+<li><strong>第二项 <span class="arithmatex">\(-\beta \, \mathbb{D}_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})\)</span></strong>：往回拉，如果你偏离原来的 SFT 模型 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 太远，就要扣分！</li>
+<li><strong>超参数 <span class="arithmatex">\(\beta &gt; 0\)</span></strong>：决定橡皮筋的松紧程度。<span class="arithmatex">\(\beta\)</span> 越大，橡皮筋越紧，新模型越不敢偏离 <span class="arithmatex">\(\pi_{\text{ref}}\)</span>；<span class="arithmatex">\(\beta\)</span> 越小，橡皮筋越松，模型越敢大刀阔斧地去追高分。</li>
+</ul>
+<p>由于语言模型生成文本是一个<strong>离散采样</strong>过程（从词表里一个个挑词，不可直接求导），阶段三无法像普通深度学习那样直接 <code>loss.backward()</code>，只能搬出强化学习算法 <strong>PPO（Proximal Policy Optimization）</strong> 来一点点试错更新。</p>
+<h3 id="rlhf-ppo">RLHF / PPO 究竟痛苦在哪里：四模型显存爆炸、采样极慢与调参玄学</h3>
+<p>读到这里，经典 RLHF 听起来逻辑还挺自洽的，那为什么大家提起 PPO 都直呼“救命”？把它放到真实工程里，你立刻就能体会到四个巨大的痛点：</p>
+<ol>
+<li>
+<p><strong>显存爆炸（四个大模型同时塞进显卡）</strong>：跑一次 PPO 训练，你通常要在显存里同时维护 <strong>4 个</strong>大语言模型：</p>
+<ul>
+<li><strong>Actor（策略模型 <span class="arithmatex">\(\pi_\theta\)</span>）</strong>：需要存权重 + 梯度 + 优化器状态；</li>
+<li><strong>Critic（价值模型 <span class="arithmatex">\(V_\psi\)</span>）</strong>：PPO 用来估计基线收益的另一个大模型，同样需要权重 + 梯度 + 优化器状态；</li>
+<li><strong>Reference Model（参考模型 <span class="arithmatex">\(\pi_{\text{ref}}\)</span>）</strong>：冻结推理，算 KL 散度；</li>
+<li><strong>Reward Model（奖励模型 <span class="arithmatex">\(r_\phi\)</span>）</strong>：冻结推理，给生成的回答打分。
+ 训练一个 7B 模型，光放模型和状态就像在同时养四个 7B！</li>
+</ul>
+</li>
+<li>
+<p><strong>在线采样极慢</strong>：PPO 每更新一小步，都必须让 Actor 模型逐 token 完整地生成一批新回答（decoding），再喂给 RM 和 Ref 打分（Reference 模型：<strong>不重新采样生成，只是前向计算，在同一个 y 的每个位置算出 (<span class="arithmatex">\(\log\pi_{\text{ref}}(y_t\mid x,y_{&lt;t})\)</span>)</strong>，做条件概率求值）。自回归生成极其吃显存带宽、并行度低，整个训练 70% 以上的时间都在苦等模型吐字。</p>
+</li>
+<li><strong>两阶段误差放大</strong>：奖励模型 <span class="arithmatex">\(r_\phi\)</span> 本身只是人类偏好的一个有误差的近似，如果 RM 在某些没见过的回答上打分失真，PPO 会精准地把这些漏洞放大到极致。</li>
+<li><strong>超参数炼丹极度敏感</strong>：裁剪阈值 <span class="arithmatex">\(\epsilon\)</span>、GAE 的 <span class="arithmatex">\(\lambda\)</span>、KL 系数动态调节、Critic 预热、学习率比例……随便哪一个没调好，训练曲线半路就直接崩溃（Reward 飙升但模型开始胡言乱语，或者干脆学不动）。</li>
+</ol>
+<h3 id="dpo_1">回顾：进入 DPO 之前手里有哪些拼图</h3>
+<blockquote>
+<p><strong>Recap</strong>：在迈进第 II 章的“魔法时刻”前，让我们停一下，清点手里最关键的两条公式：</p>
+<ol>
+<li><strong>偏好怎么变成概率（Bradley-Terry）</strong>：<span class="arithmatex">\(p^*(y_w \succ y_l \mid x) = \sigma\big(r^*(x, y_w) - r^*(x, y_l)\big)\)</span></li>
+<li><strong>我们真正想解的终极目标（KL 约束下的奖励最大化）</strong>：
+$<span class="arithmatex">\(\max_{\pi} \; \mathbb{E}_{x \sim \mathcal{D},\, y \sim \pi(y \mid x)} \big[ r(x, y) \big] - \beta \, \mathbb{D}_{\text{KL}}\big( \pi(y \mid x) \,\|\, \pi_{\text{ref}}(y \mid x) \big)\)</span>$</li>
+</ol>
+<p>经典 RLHF 的思路是“<strong>两步走</strong>”：先用公式 1 拟合一个显式裁判 <span class="arithmatex">\(r_\phi\)</span>，再用 PPO 艰难地去逼近公式 2 的最优解。
+而斯坦福的 Rafailov 等人看着这两条公式，突然脑洞大开：<strong>既然公式 2 在数学上其实能直接写出唯一最优解的解析式，我们为什么还要先猜 <span class="arithmatex">\(r\)</span> 再跑强化学习？能不能一步到位，直接把 <span class="arithmatex">\(r\)</span> 从公式里消掉？！</strong></p>
+</blockquote>
+<hr/>
+<h2 id="ii-dpo">II DPO 核心推导：你的语言模型其实秘密地就是一个奖励模型</h2>
+<p>这一章是整篇文档最精彩的部分。不要怕公式，整个 DPO 的数学魔法其实只有<strong>三步代数变形</strong>——每一步的数学难度都不超过大一微积分，而且精妙到让你看完忍不住拍大腿。</p>
+<h3 id="_2">核心灵感：既然最优策略有闭式解，能不能把公式倒过来写？</h3>
+<p>在传统 RLHF 里，思维方向是<strong>正向的</strong>：</p>
+<div class="arithmatex">\[\text{给定奖励函数 } r(x, y) \;\xrightarrow{\text{费劲跑 PPO 强化学习}}\; \text{求最优语言模型 } \pi_r(y \mid x)\]</div>
+<p>DPO 的作者反过来想：其实早在很多年前的强化学习理论文献（如 Peters &amp; Schaal, 2007；Peng et al., 2019）里就已经证明过——对于“带 KL 散度惩罚的奖励最大化问题”，如果先不管神经网络参数化，单纯从概率分布的角度看，<strong>最优策略 <span class="arithmatex">\(\pi_r(y \mid x)\)</span> 和奖励函数 <span class="arithmatex">\(r(x, y)\)</span> 之间存在一个精确的、一一对应的解析公式（闭式解）！</strong></p>
+<p>既然能从 <span class="arithmatex">\(r\)</span> 直接写出 <span class="arithmatex">\(\pi_r\)</span>，那把等号两边倒腾一下，岂不就能<strong>反过来，用最优策略 <span class="arithmatex">\(\pi_r\)</span> 来表达奖励函数 <span class="arithmatex">\(r\)</span></strong>？</p>
+<div class="arithmatex">\[\text{最优语言模型 } \pi_r(y \mid x) \;\xrightarrow{\text{简单移项取对数}}\; \text{反推出它对应的奖励函数 } r(x, y)\]</div>
+<p>一旦你能把 <span class="arithmatex">\(r(x, y)\)</span> 写成 <span class="arithmatex">\(\pi_\theta(y \mid x)\)</span> 的函数，再把它直接塞回 Bradley-Terry 偏好损失里，<strong>奖励模型 <span class="arithmatex">\(r_\phi\)</span> 就凭空消失了，PPO 强化学习也凭空消失了</strong>——优化“奖励模型”的过程，直接就变成了优化“语言模型本身”的过程！</p>
+<p>这就是论文副标题 <strong><em>Your Language Model is Secretly a Reward Model（你的语言模型其实秘密地就是一个奖励模型）</em></strong> 的真正含义！下面我们把这三步一步步走完。</p>
+<hr/>
+<h3 id="kl-closed-form-optimal-policy">第一步：KL 约束下的最优策略闭式解（Closed-Form Optimal Policy）</h3>
+<p>我们再把 RLHF 的优化目标（针对任意给定的奖励函数 <span class="arithmatex">\(r(x, y)\)</span>）写出来：</p>
+<div class="arithmatex">\[\max_{\pi} \; \mathbb{E}_{x \sim \mathcal{D},\, y \sim \pi(y \mid x)} \big[ r(x, y) \big] - \beta \, \mathbb{D}_{\text{KL}}\big( \pi(y \mid x) \,\|\, \pi_{\text{ref}}(y \mid x) \big)\]</div>
+<p>先直接看结论（对应原论文 Eq. 4）：这个最大化问题的<strong>唯一全局最优解 <span class="arithmatex">\(\pi_r(y \mid x)\)</span></strong> 是：</p>
+<div class="arithmatex">\[\pi_r(y \mid x) = \frac{1}{Z(x)} \, \pi_{\text{ref}}(y \mid x) \exp\left( \frac{1}{\beta} r(x, y) \right)\]</div>
+<p>其中 <span class="arithmatex">\(Z(x)\)</span> 是一个只跟提问 <span class="arithmatex">\(x\)</span> 有关、跟具体回答 <span class="arithmatex">\(y\)</span> 无关的<strong>归一化常数</strong>，在统计物理和机器学习里叫作<strong>配分函数（partition function）</strong>：</p>
+<div class="arithmatex">\[Z(x) = \sum_{y} \pi_{\text{ref}}(y \mid x) \exp\left( \frac{1}{\beta} r(x, y) \right)\]</div>
+<p>先别急着看证明，<strong>把它翻译成人话感受一下直觉</strong>：</p>
+<ul>
+<li>新模型给某个回答 <span class="arithmatex">\(y\)</span> 分配的最优概率 <span class="arithmatex">\(\pi_r(y \mid x)\)</span>，是在老模型原本概率 <span class="arithmatex">\(\pi_{\text{ref}}(y \mid x)\)</span> 的基础上，乘以一个“奖励放大系数” <span class="arithmatex">\(\exp\!\big(\frac{1}{\beta} r(x, y)\big)\)</span>。</li>
+<li>奖励 <span class="arithmatex">\(r(x, y)\)</span> 越高，指数放大得越厉害，这个回答的概率就被提得越高；如果 <span class="arithmatex">\(r(x, y)\)</span> 很低（甚至是负数），指数就小于 1，它的概率就被压低。</li>
+<li>为什么最后还要除以 <span class="arithmatex">\(Z(x)\)</span>？因为所有可能回答 <span class="arithmatex">\(y\)</span> 的概率加起来必须等于 <span class="arithmatex">\(1\)</span>！<span class="arithmatex">\(Z(x)\)</span> 就是把所有回答放大后的权重全加起来当分母，强行归一化成合法的概率分布。</li>
+<li>再看看 <span class="arithmatex">\(\beta\)</span> 的作用：<span class="arithmatex">\(\beta\)</span> 越大，<span class="arithmatex">\(\frac{1}{\beta}\)</span> 越接近 <span class="arithmatex">\(0\)</span>，<span class="arithmatex">\(\exp(0)=1\)</span>，于是 <span class="arithmatex">\(\pi_r \approx \pi_{\text{ref}}\)</span>（橡皮筋拉得死紧，新模型几乎不动）；<span class="arithmatex">\(\beta\)</span> 越小，<span class="arithmatex">\(\frac{1}{\beta}\)</span> 越大，哪怕 <span class="arithmatex">\(r(x, y)\)</span> 高出一点点，经过 <span class="arithmatex">\(\exp\)</span> 放大后也会变成压倒性优势（橡皮筋极松，模型只盯着最高分回答狂奔）。</li>
+</ul>
+<blockquote>
+<p><strong>推导（可跳过 ⊛）：为什么闭式最优解长这样？（原论文 Appendix A.1）</strong></p>
+<p>推导只需要 4 行，核心技巧是<strong>把整个目标函数凑成一个 KL 散度</strong>！</p>
+<p>对任意固定的提问 <span class="arithmatex">\(x\)</span>，把目标函数展开（最大化它等价于最小化它的相反数，再把常数 <span class="arithmatex">\(\beta &gt; 0\)</span> 提出来）：
+$<span class="arithmatex">\(\begin{aligned}
+&amp;\max_{\pi} \; \mathbb{E}_{y \sim \pi(y \mid x)} \left[ r(x, y) - \beta \log \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)} \right] \\
+=\; &amp;\min_{\pi} \; \mathbb{E}_{y \sim \pi(y \mid x)} \left[ \log \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)} - \frac{1}{\beta} r(x, y) \right] \\
+=\; &amp;\min_{\pi} \; \mathbb{E}_{y \sim \pi(y \mid x)} \left[ \log \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{1}{\beta} r(x, y)\right)} \right]
+\end{aligned}\)</span>$</p>
+<p>注意看分母 <span class="arithmatex">\(\pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{1}{\beta} r(x, y)\right)\)</span>，它还不是一个合法的概率分布（对所有 <span class="arithmatex">\(y\)</span> 求和不等于 <span class="arithmatex">\(1\)</span>）。为了让它变成一个合法分布，我们定义归一化常数 <span class="arithmatex">\(Z(x) = \sum_{y} \pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{1}{\beta} r(x, y)\right)\)</span>，并记归一化后的合法分布为：
+$<span class="arithmatex">\(\pi^*(y \mid x) = \frac{1}{Z(x)} \pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{1}{\beta} r(x, y)\right)\)</span>$</p>
+<p>在对数内部同时除以 <span class="arithmatex">\(Z(x)\)</span> 再乘以 <span class="arithmatex">\(Z(x)\)</span>，把 <span class="arithmatex">\(\log Z(x)\)</span> 拆出来：
+$<span class="arithmatex">\(\min_{\pi} \; \mathbb{E}_{y \sim \pi(y \mid x)} \left[ \log \frac{\pi(y \mid x)}{\pi^*(y \mid x)} - \log Z(x) \right] = \min_{\pi} \; \Big( \mathbb{D}_{\text{KL}}\big(\pi(y \mid x) \,\|\, \pi^*(y \mid x)\big) - \log Z(x) \Big)\)</span>$</p>
+<p>精彩的地方来了！注意看第二项 <span class="arithmatex">\(-\log Z(x)\)</span>：<strong>它根本不含 <span class="arithmatex">\(\pi\)</span></strong>，对优化 <span class="arithmatex">\(\pi\)</span> 来说只是一个常数！
+而第一项 <span class="arithmatex">\(\mathbb{D}_{\text{KL}}(\pi \| \pi^*)\)</span> 是一个 KL 散度——根据第 0.2 节的吉布斯不等式，KL 散度永远 <span class="arithmatex">\(\ge 0\)</span>，<strong>当且仅当 <span class="arithmatex">\(\pi(y \mid x) = \pi^*(y \mid x)\)</span> 时取得唯一最小值 <span class="arithmatex">\(0\)</span></strong>！</p>
+<p>证毕！不需要拉格朗日乘子，甚至不需要求导，单靠配出一个 KL 散度就一步拿到了全局唯一最优解。</p>
+<p><strong>Question</strong>：既然闭式最优解 <span class="arithmatex">\(\pi_r(y \mid x)\)</span> 这么简单就能写出来，那以前的人为什么不直接算它，还要辛辛苦苦跑 PPO？</p>
+<p><strong>答</strong>：罪魁祸首就是分母里的 <strong><span class="arithmatex">\(Z(x)\)</span></strong>！
+<span class="arithmatex">\(Z(x) = \sum_y \pi_{\text{ref}}(y \mid x) \exp(\frac{1}{\beta} r(x, y))\)</span> 需要把<strong>所有可能的完整回答 <span class="arithmatex">\(y\)</span></strong> 全部枚举一遍再求和。词表大小 <span class="arithmatex">\(V \approx 50000\)</span>，回答长度 <span class="arithmatex">\(T \approx 500\)</span>，所有可能回答的总数是 <span class="arithmatex">\(50000^{500}\)</span>——比全宇宙的原子总数还要多出无数个数量级！根本不可能算出来。所以虽然闭式解躺在纸面上，前人却没法直接拿来用。</p>
+</blockquote>
+<hr/>
+<h3 id="_3">第二步：变量代换——用策略反解出奖励函数</h3>
+<p>现在看 DPO 作者怎么破局。我们把第一步得到的最优策略公式拿过来：</p>
+<div class="arithmatex">\[\pi_r(y \mid x) = \frac{1}{Z(x)} \, \pi_{\text{ref}}(y \mid x) \exp\left( \frac{1}{\beta} r(x, y) \right)\]</div>
+<p>对等式两边做一个初中生都会的变形：</p>
+<ol>
+<li>
+<p>两边同时除以 <span class="arithmatex">\(\pi_{\text{ref}}(y \mid x)\)</span>，再乘以 <span class="arithmatex">\(Z(x)\)</span>：
+   $<span class="arithmatex">\(\exp\left( \frac{1}{\beta} r(x, y) \right) = \frac{\pi_r(y \mid x)}{\pi_{\text{ref}}(y \mid x)} \cdot Z(x)\)</span>$</p>
+</li>
+<li>
+<p>两边同时取自然对数 <span class="arithmatex">\(\log\)</span>：
+   $<span class="arithmatex">\(\frac{1}{\beta} r(x, y) = \log \frac{\pi_r(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \log Z(x)\)</span>$</p>
+</li>
+<li>
+<p>两边同时乘以 <span class="arithmatex">\(\beta\)</span>，把 <span class="arithmatex">\(r(x, y)\)</span> 单独留在左边（对应原论文 Eq. 5）：</p>
+</li>
+</ol>
+<div class="arithmatex">\[r(x, y) = \beta \log \frac{\pi_r(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)\]</div>
+<p>先停下来欣赏一下这条式子！</p>
+<p>它告诉我们：<strong>任何一个最优策略 <span class="arithmatex">\(\pi_r\)</span>，都在暗中唯一对应着一个奖励函数 <span class="arithmatex">\(r(x, y)\)</span></strong>。除了那个讨厌的、只跟提问 <span class="arithmatex">\(x\)</span> 有关的常数项 <span class="arithmatex">\(\beta \log Z(x)\)</span> 以外，奖励值就是 <span class="arithmatex">\(\beta \log \frac{\pi_r(y \mid x)}{\pi_{\text{ref}}(y \mid x)}\)</span>。</p>
+<hr/>
+<h3 id="bradley-terry-zx">第三步：代入 Bradley-Terry 模型，配分函数 <span class="arithmatex">\(Z(x)\)</span> 神奇消去！</h3>
+<blockquote>
+<p><strong>Question</strong>：等等，上面式子右边不是还拖着一个算不出来的尾巴 <span class="arithmatex">\(+\beta \log Z(x)\)</span> 吗？它怎么就没了？</p>
+</blockquote>
+<p>还记得 Bradley-Terry 模型吗？人类偏好只关心<strong>同一个问题 <span class="arithmatex">\(x\)</span> 下，好回答 <span class="arithmatex">\(y_w\)</span> 和坏回答 <span class="arithmatex">\(y_l\)</span> 的分数之差</strong> <span class="arithmatex">\(r^*(x, y_w) - r^*(x, y_l)\)</span>！</p>
+<p>现在，我们把第二步反解出来的 <span class="arithmatex">\(r^*(x, y)\)</span>（这里对应真实最优策略 <span class="arithmatex">\(\pi^*\)</span>）分别代入 <span class="arithmatex">\(y_w\)</span> 和 <span class="arithmatex">\(y_l\)</span>，然后<strong>两式相减</strong>：</p>
+<div class="arithmatex">\[\begin{aligned}
+r^*(x, y_w) - r^*(x, y_l) &amp;= \left( \beta \log \frac{\pi^*(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} + \cancel{\beta \log Z(x)} \right) - \left( \beta \log \frac{\pi^*(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} + \cancel{\beta \log Z(x)} \right) \\
+&amp;= \beta \log \frac{\pi^*(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi^*(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}
+\end{aligned}\]</div>
+<p><strong>叮——！全篇最高光的时刻诞生了！</strong></p>
+<p>因为 <span class="arithmatex">\(y_w\)</span> 和 <span class="arithmatex">\(y_l\)</span> 面对的是<strong>同一个提问 <span class="arithmatex">\(x\)</span></strong>，而配分函数 <span class="arithmatex">\(Z(x)\)</span> <strong>只依赖于 <span class="arithmatex">\(x\)</span>、完全不依赖于回答 <span class="arithmatex">\(y\)</span></strong> （原因：求和是遍历全部可能的 y，算出来之后结果里就不再带某个特定的 y 了；它只是输入 x 的一个标量。），所以在做减法的那一瞬间，那个全宇宙原子数都算不完的 <span class="arithmatex">\(\beta \log Z(x)\)</span>，<strong>一加一减，干干净净地互相抵消掉了！</strong></p>
+<p>把这个结果塞回 Bradley-Terry 概率公式，我们就得到了<strong>完全不含奖励函数 <span class="arithmatex">\(r\)</span>、也不含配分函数 <span class="arithmatex">\(Z(x)\)</span>、只包含语言模型策略 <span class="arithmatex">\(\pi^*\)</span> 和参考模型 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 的人类偏好概率</strong>（对应原论文 Eq. 6）：</p>
+<div class="arithmatex">\[p^*(y_w \succ y_l \mid x) = \sigma\left( \beta \log \frac{\pi^*(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi^*(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} \right)\]</div>
+<hr/>
+<h3 id="dpo-loss">DPO 损失函数诞生：原来它只是一个带权重的二分类 Loss！</h3>
+<p>既然人类偏好的真实概率分布可以用最优策略 <span class="arithmatex">\(\pi^*\)</span> 直接表达，那我们干嘛还费劲去拟合什么奖励模型 <span class="arithmatex">\(r_\phi\)</span>？<strong>直接拿我们的可训练语言模型 <span class="arithmatex">\(\pi_\theta\)</span> 替换 <span class="arithmatex">\(\pi^*\)</span>，用最大似然估计（最小化二分类交叉熵）在人类偏好数据集 <span class="arithmatex">\(\mathcal{D} = \{(x, y_w, y_l)\}\)</span> 上直接训练 <span class="arithmatex">\(\pi_\theta\)</span> 就完事了！</strong></p>
+<p>于是，大名鼎鼎的 <strong>DPO 损失函数（原论文 Eq. 7）</strong> 正式出炉：</p>
+<div class="arithmatex">\[\mathcal{L}_{\text{DPO}}(\pi_\theta; \pi_{\text{ref}}) = -\mathbb{E}_{(x, y_w, y_l) \sim \mathcal{D}} \left[ \log \sigma\left( \beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} \right) \right]\]</div>
+<p>为了后面看源码一眼对应，我们把括号里那一项拆开，并用论文里的记号定义<strong>隐式奖励（implicit reward）</strong>：</p>
+<div class="arithmatex">\[\hat{r}_\theta(x, y) \triangleq \beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)} = \beta \Big(\log \pi_\theta(y \mid x) - \log \pi_{\text{ref}}(y \mid x)\Big)\]</div>
+<p>于是 DPO Loss 可以写得无比清爽：</p>
+<div class="arithmatex">\[\mathcal{L}_{\text{DPO}}(\pi_\theta; \pi_{\text{ref}}) = -\mathbb{E}_{(x, y_w, y_l) \sim \mathcal{D}} \Big[ \log \sigma\big( \hat{r}_\theta(x, y_w) - \hat{r}_\theta(x, y_l) \big) \Big]\]</div>
+<blockquote>
+<p><strong>Tips（公式 ↔ 源码的提前剧透）</strong>：
+在官方代码 <code>trainers.py</code> 里，作者还做了一个小学加法交换律变形：
+$<span class="arithmatex">\(\log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} = \underbrace{\big(\log \pi_\theta(y_w \mid x) - \log \pi_\theta(y_l \mid x)\big)}_{\text{代码里的 } \texttt{pi\_logratios}} - \underbrace{\big(\log \pi_{\text{ref}}(y_w \mid x) - \log \pi_{\text{ref}}(y_l \mid x)\big)}_{\text{代码里的 } \texttt{ref\_logratios}}\)</span>$
+左右两边完全相等！等会儿读第 V 章源码时，看到 <code>logits = pi_logratios - ref_logratios</code> 和 <code>-F.logsigmoid(beta * logits)</code>，你一定会会心一笑。</p>
+</blockquote>
+<hr/>
+<h3 id="dpo-loss_1">算一笔具体数字账：手算一次 DPO Loss，彻底破除公式恐惧</h3>
+<p>纸上得来终觉浅，我们拿一条真实的训练样本，代入几个具体数字，亲手算一遍 DPO 是怎么工作的！</p>
+<p>假设问题 <span class="arithmatex">\(x\)</span> 是：“写一句礼貌的拒绝邮件”，超参数 <span class="arithmatex">\(\beta = 0.1\)</span>：</p>
+<ul>
+<li><strong>好回答 <span class="arithmatex">\(y_w\)</span></strong>：“感谢您的邀请，很遗憾我近期日程已满，期待下次合作。”</li>
+<li><strong>坏回答 <span class="arithmatex">\(y_l\)</span></strong>：“不去，太忙了别烦我。”</li>
+</ul>
+<h4 id="astep-0">情况 A：训练刚开始（Step 0）</h4>
+<p>此时新模型 <span class="arithmatex">\(\pi_\theta\)</span> 刚刚从 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 复制过来，两个模型参数一模一样。假设它们对两句话算出的对数概率分别是：</p>
+<ul>
+<li><span class="arithmatex">\(\log \pi_\theta(y_w \mid x) = \log \pi_{\text{ref}}(y_w \mid x) = -10.0\)</span></li>
+<li><span class="arithmatex">\(\log \pi_\theta(y_l \mid x) = \log \pi_{\text{ref}}(y_l \mid x) = -12.0\)</span></li>
+</ul>
+<p>代入公式：</p>
+<ul>
+<li>好回答的隐式奖励：<span class="arithmatex">\(\hat{r}_\theta(x, y_w) = 0.1 \times (-10.0 - (-10.0)) = 0\)</span></li>
+<li>坏回答的隐式奖励：<span class="arithmatex">\(\hat{r}_\theta(x, y_l) = 0.1 \times (-12.0 - (-12.0)) = 0\)</span></li>
+<li>奖励差值（margin）：<span class="arithmatex">\(0 - 0 = 0\)</span></li>
+<li>DPO Loss：<span class="arithmatex">\(-\log \sigma(0) = -\log(0.5) \approx \mathbf{0.6931}\)</span></li>
+</ul>
+<blockquote>
+<p><strong>Tips</strong>：这教你一个超实用的工程排错技巧！当你跑 DPO 训练时，<strong>第 0 步的初始 Loss 一定精确等于 <span class="arithmatex">\(\ln 2 \approx 0.6931\)</span></strong>！如果一上来第 0 步 Loss 不是 0.693 左右，说明你的 <code>policy</code> 和 <code>reference_model</code> 没有加载相同的初始权重，或者忘了关 Dropout（记住这点，源码里专门写了 <code>disable_dropout</code>！）。</p>
+</blockquote>
+<h4 id="b">情况 B：训练一段时间后（学得很好）</h4>
+<p>经过梯度下降，新模型 <span class="arithmatex">\(\pi_\theta\)</span> 变得更爱说礼貌话（<span class="arithmatex">\(\log \pi_\theta(y_w \mid x)\)</span> 从 <span class="arithmatex">\(-10\)</span> 升到 <span class="arithmatex">\(-6\)</span>），更排斥粗鲁话（<span class="arithmatex">\(\log \pi_\theta(y_l \mid x)\)</span> 从 <span class="arithmatex">\(-12\)</span> 降到 <span class="arithmatex">\(-28\)</span>）；而参考模型 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 冻住不变，依然是 <span class="arithmatex">\(-10\)</span> 和 <span class="arithmatex">\(-12\)</span>：</p>
+<ul>
+<li>好回答隐式奖励：<span class="arithmatex">\(\hat{r}_\theta(x, y_w) = 0.1 \times (-6 - (-10)) = \mathbf{+0.4}\)</span></li>
+<li>坏回答隐式奖励：<span class="arithmatex">\(\hat{r}_\theta(x, y_l) = 0.1 \times (-28 - (-12)) = \mathbf{-1.6}\)</span></li>
+<li>奖励差值（margin）：<span class="arithmatex">\(0.4 - (-1.6) = \mathbf{+2.0}\)</span></li>
+<li>DPO Loss：<span class="arithmatex">\(-\log \sigma(2.0) = -\log(0.8808) \approx \mathbf{0.1269}\)</span> （明显下降了！）</li>
+</ul>
+<h4 id="c">情况 C：如果模型学歪了（把坏回答当宝贝）</h4>
+<p>假设某条样本上，新模型反而更喜欢坏回答：<span class="arithmatex">\(\log \pi_\theta(y_w \mid x) = -15\)</span>，<span class="arithmatex">\(\log \pi_\theta(y_l \mid x) = -7\)</span>：</p>
+<ul>
+<li>好回答隐式奖励：<span class="arithmatex">\(0.1 \times (-15 - (-10)) = -0.5\)</span></li>
+<li>坏回答隐式奖励：<span class="arithmatex">\(0.1 \times (-7 - (-12)) = +0.5\)</span></li>
+<li>奖励差值：<span class="arithmatex">\(-0.5 - 0.5 = -1.0\)</span></li>
+<li>DPO Loss：<span class="arithmatex">\(-\log \sigma(-1.0) = -\log(0.2689) \approx \mathbf{1.3133}\)</span> （受到严厉惩罚！）</li>
+</ul>
+<p>是不是一下子就透明了？原来神秘的“人类偏好对齐”，在数字层面上就是<strong>拉大新模型相对于老模型在好/坏回答上的对数概率优势</strong>！</p>
+<hr/>
+<h3 id="dpo_2">深入梯度：DPO 在训练时到底对模型参数做了什么？</h3>
+<p>看到这里，爱思考的同学可能要提出一个灵魂拷问了：</p>
+<blockquote>
+<p><strong>Thinking</strong>：等等！既然目标就是让好回答概率变大、坏回答概率变小，那我干嘛费这么大劲搞 <span class="arithmatex">\(\sigma\)</span> 和 <span class="arithmatex">\(\pi_{\text{ref}}\)</span>？我直接写一个最朴素的对比损失：
+$<span class="arithmatex">\(\mathcal{L}_{\text{naive}} = -\log \pi_\theta(y_w \mid x) + \log \pi_\theta(y_l \mid x)\)</span>$
+不行吗？直接拉高 <span class="arithmatex">\(y_w\)</span>、压低 <span class="arithmatex">\(y_l\)</span>，岂不是更简单？</p>
+</blockquote>
+<p><strong>千万不行！</strong> 论文第 4 节（<em>What does the DPO update do?</em>）专门对 DPO Loss 求了梯度，来回答这个至关重要的问题。只要看一眼梯度公式，你就会彻底明白为什么朴素写法会瞬间练废，而 DPO 却稳如老狗！</p>
+<p>对 <span class="arithmatex">\(\mathcal{L}_{\text{DPO}}(\pi_\theta; \pi_{\text{ref}})\)</span> 关于参数 <span class="arithmatex">\(\theta\)</span> 求梯度，结果为：</p>
+<div class="arithmatex">\[\nabla_\theta \mathcal{L}_{\text{DPO}}(\pi_\theta; \pi_{\text{ref}}) = -\beta \, \mathbb{E}_{(x, y_w, y_l) \sim \mathcal{D}} \Big[ \underbrace{\sigma\big( \hat{r}_\theta(x, y_l) - \hat{r}_\theta(x, y_w) \big)}_{\text{动态权重：模型错得有多离谱}} \Big( \underbrace{\nabla_\theta \log \pi_\theta(y_w \mid x)}_{\text{提高好回答的概率}} - \underbrace{\nabla_\theta \log \pi_\theta(y_l \mid x)}_{\text{降低坏回答的概率}} \Big) \Big]\]</div>
+<blockquote>
+<p><strong>推导（可跳过 ⊛）：DPO 梯度怎么求出来的？</strong></p>
+<p>利用链式法则和 Sigmoid 的导数公式 <span class="arithmatex">\(\frac{d}{dz}\log \sigma(z) = \frac{\sigma'(z)}{\sigma(z)} = \frac{\sigma(z)(1-\sigma(z))}{\sigma(z)} = 1 - \sigma(z) = \sigma(-z)\)</span>。</p>
+<p>令 <span class="arithmatex">\(z = \hat{r}_\theta(x, y_w) - \hat{r}_\theta(x, y_l)\)</span>。因为 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 冻结不含 <span class="arithmatex">\(\theta\)</span>，所以 <span class="arithmatex">\(\nabla_\theta \log \pi_{\text{ref}} = 0\)</span>，于是：
+$<span class="arithmatex">\(\nabla_\theta z = \beta \nabla_\theta \log \pi_\theta(y_w \mid x) - \beta \nabla_\theta \log \pi_\theta(y_l \mid x)\)</span>$</p>
+<p>代入 <span class="arithmatex">\(-\nabla_\theta \log \sigma(z) = -\sigma(-z)\nabla_\theta z\)</span>，而 <span class="arithmatex">\(-z = \hat{r}_\theta(x, y_l) - \hat{r}_\theta(x, y_w)\)</span>，直接得到上述梯度公式！</p>
+</blockquote>
+<p>现在请仔细盯着梯度里的<strong>两大部分</strong>（注意最外面有负号，而梯度下降是 <span class="arithmatex">\(\theta \leftarrow \theta - \eta \nabla_\theta \mathcal{L}\)</span>，负负得正）：</p>
+<ol>
+<li>
+<p><strong>方向项</strong> <span class="arithmatex">\(\nabla_\theta \log \pi_\theta(y_w \mid x) - \nabla_\theta \log \pi_\theta(y_l \mid x)\)</span>：
+   确实如你直觉所想——<strong>增加好回答 <span class="arithmatex">\(y_w\)</span> 的对数概率，同时降低坏回答 <span class="arithmatex">\(y_l\)</span> 的对数概率</strong>。</p>
+</li>
+<li>
+<p><strong>动态权重项</strong> <span class="arithmatex">\(\sigma\big(\hat{r}_\theta(x, y_l) - \hat{r}_\theta(x, y_w)\big)\)</span>：
+   注意括号里的顺序是<strong>坏回答减好回答（<span class="arithmatex">\(y_l - y_w\)</span>）</strong>！这就是 DPO 最精妙的“防退化刹车机制”：</p>
+<ul>
+<li><strong>当模型判反了</strong>（隐式奖励居然觉得坏回答比好回答更好，即 <span class="arithmatex">\(\hat{r}_\theta(y_l) &gt; \hat{r}_\theta(y_w)\)</span>）：<span class="arithmatex">\(\sigma(\text{正数})\)</span> 很大（趋近于 <span class="arithmatex">\(1\)</span>），梯度猛踩油门，<strong>狠狠纠正这条错题</strong>！</li>
+<li><strong>当模型已经分得清好坏了</strong>（<span class="arithmatex">\(\hat{r}_\theta(y_w) \gg \hat{r}_\theta(y_l)\)</span>）：<span class="arithmatex">\(\sigma(\text{大负数})\)</span> 趋近于 <span class="arithmatex">\(0\)</span>，<strong>梯度自动踩刹车停下来</strong>，不再无休止地折腾模型参数！</li>
+<li><strong>同时受 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 约束</strong>：如果单纯不加权地跑朴素对比损失 <span class="arithmatex">\(\mathcal{L}_{\text{naive}}\)</span>，模型为了把 <span class="arithmatex">\(\log \pi_\theta(y_l)\)</span> 压到负无穷，会彻底摧毁语言模型正常的词分布，很快就会开始输出胡言乱语（原论文图 4 专门做了消融实验：去掉这个动态权重，模型直接崩溃！）。</li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p><strong>Recap</strong>：一言以蔽之，DPO 梯度做的就是 <strong>“错得越离谱，改得越用力；已经懂事的题，轻轻放过；并且时刻参照老模型 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 防止跑偏”</strong>。</p>
+</blockquote>
+<hr/>
+<h3 id="dpo_3">理论补全：DPO 真的不会丢掉表达能力吗？</h3>
+<p>看到这里，如果一个学过理论数学的朋友可能会挑刺：</p>
+<blockquote>
+<p><strong>Question</strong>：你把奖励函数限制成 <span class="arithmatex">\(r(x, y) = \beta \log \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)}\)</span>（扔掉了 <span class="arithmatex">\(Z(x)\)</span>），这种“隐式奖励”的写法，会不会比传统 RLHF 里随便画一个神经网络 <span class="arithmatex">\(r_\phi(x, y)\)</span> 表达能力更弱？换句话说，会不会存在某种人类偏好，传统 RM 能表示，但 DPO 表示不出来？</p>
+</blockquote>
+<p>论文第 5 节（<em>Theoretical Analysis of DPO</em>）专门用 <strong>Lemma 1、Lemma 2 和 Theorem 1</strong> 回答了这个问题——结论非常硬核：<strong>完全不会！零损失！</strong></p>
+<p>我们用人话来拆解这三个理论基石：</p>
+<ol>
+<li>
+<p><strong>奖励函数的等价类（Equivalence Classes）</strong>：
+   假设裁判 A 给某个问题下的所有回答打分，裁判 B 每次都在裁判 A 的分数基础上统一加 <span class="arithmatex">\(100\)</span> 分（更一般地，加上一个只与问题 <span class="arithmatex">\(x\)</span> 有关的函数 <span class="arithmatex">\(f(x)\)</span>）：
+   $<span class="arithmatex">\(r'(x, y) = r(x, y) + f(x)\)</span>$
+   请问：裁判 A 和裁判 B 指导出来的<strong>偏好排序（Bradley-Terry）</strong>和<strong>最优策略（KL 约束最大化）</strong>有区别吗？
+   <strong>完全没有区别！（Lemma 1）</strong> 因为比大小做减法时 <span class="arithmatex">\(f(x)\)</span> 会消掉，算最优策略做归一化时 <span class="arithmatex">\(\exp(f(x)/\beta)\)</span> 也会被分母 <span class="arithmatex">\(Z(x)\)</span> 约掉。</p>
+</li>
+<li>
+<p><strong>每个等价类里都有一个“零配分”代表（Theorem 1）</strong>：
+   在上面这种等价意义下，<strong>任何一个</strong>奖励函数 <span class="arithmatex">\(r(x, y)\)</span>（哪怕它极其复杂），只要在每个问题 <span class="arithmatex">\(x\)</span> 下统一减去它的常数项 <span class="arithmatex">\(\beta \log Z(x)\)</span>，都能完美改写成 <span class="arithmatex">\(\beta \log \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)}\)</span> 的形式，且这个新形式对应的 <span class="arithmatex">\(Z(x)\)</span> 恰好等于 <span class="arithmatex">\(1\)</span>（即 <span class="arithmatex">\(\log Z(x) = 0\)</span>）。（暂时不懂）
+   这意味着：<strong>DPO 这种重参数化方式，能够无损地表达所有可能的奖励函数等价类，没有损失一丁点儿表达能力！</strong></p>
+</li>
+<li>
+<p><strong>不止支持“二选一”，还支持“多选排序”（Appendix A.4，Plackett-Luce 模型）</strong>：
+   如果你的数据不是成对的 <span class="arithmatex">\((y_w, y_l)\)</span>，而是人类给 <span class="arithmatex">\(K\)</span> 个回答排了名次 <span class="arithmatex">\(y_1 \succ y_2 \succ \dots \succ y_K\)</span>，Bradley-Terry 可以自然推广为 <strong>Plackett-Luce 模型</strong>。把 <span class="arithmatex">\(r(x, y) = \beta \log \frac{\pi(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)\)</span> 代进去，分子分母里的 <span class="arithmatex">\(Z(x)\)</span> 依然会神奇地全部约掉！</p>
+</li>
+</ol>
+<hr/>
+<h2 id="iii-dpo">III 论文实验与关键发现：DPO 到底强在哪？</h2>
+<p>理论吹得天花乱坠，终究要在实战中见真章。原论文第 6 节设计了三个由浅入深的经典任务，把 DPO 和 <strong>SFT</strong>、<strong>Preferred-FT（只用好回答做 SFT）</strong>、<strong>PPO</strong>、<strong>Best-of-<span class="arithmatex">\(N\)</span>（生成 <span class="arithmatex">\(N\)</span> 条回答让奖励模型挑最高分，推理代价极高）</strong> 拉到同一个擂台上掰手腕。</p>
+<h3 id="imdb-reward-kl-ppo">实验一（IMDb 情感可控生成）：Reward-KL 帕累托前沿全面碾压 PPO</h3>
+<ul>
+<li><strong>任务设定</strong>：给模型一段影评开头（Prompt），让 GPT-2-Large 续写出<strong>积极正面情感</strong>的影评。</li>
+<li><strong>为什么先做这个“玩具”任务？</strong> 因为在这个任务里，研究者用一个现成的高精度情感分类器作为<strong>上帝视角的真实奖励函数（Ground-Truth Reward）</strong>。这样就能精确画出一张“横轴是 KL 散度（偏离原模型多远），纵轴是真实奖励得分（写得有多正面）”的<strong>帕累托前沿曲线（Reward-KL Frontier）</strong>——曲线越靠左上角，说明“在同等偏离代价下，拿到了更高的分”，算法优化效率越高！</li>
+<li><strong>惊人结果</strong>：<ul>
+<li>在每一个 KL 散度水平上，<strong>DPO 曲线都稳稳压在 PPO 上面</strong>。</li>
+<li>更离谱的是，哪怕给 PPO 开外挂——直接把上帝视角的真实奖励喂给它（<strong>PPO-GT</strong>），DPO 依然赢了！这直接证明：DPO 赢不只是因为少了一个有误差的奖励模型，而是<strong>DPO 这种闭式直接优化本身，就比 PPO 的强化学习采样优化稳定得多、高效得多</strong>。</li>
+</ul>
+</li>
+</ul>
+<h3 id="reddit-tldr-6b-gpt-4">实验二（Reddit TL;DR 摘要）：6B 模型上更高的 GPT-4 胜率与温度鲁棒性</h3>
+<ul>
+<li><strong>任务设定</strong>：在 Reddit 帖子摘要数据集（TL;DR）上，用 60 亿参数的 <strong>GPT-J-6B</strong> 做对齐，用 GPT-4 裁判来评判模型生成的摘要对比人类参考摘要的<strong>胜率（Win Rate）</strong>，并测试不同生成温度（Temperature = 0.0 ~ 1.0）下的表现。</li>
+<li><strong>核心发现</strong>：<ul>
+<li><strong>更高胜率</strong>：在温度 0.0 时，DPO 拿到约 <strong>61%</strong> 的胜率，超过了经过仔细调参的 PPO 峰值（约 <strong>57%</strong>），更是大幅甩开 SFT 和 Preferred-FT。</li>
+<li><strong>对采样温度极其稳健</strong>：随着采样温度调高（生成更发散），PPO 的胜率断崖式下跌，几乎退化回没对齐之前的水平；而 DPO 在各个温度下都保持着非常稳定的高胜率，说明 DPO 塑造出的概率分布更加扎实健康。</li>
+</ul>
+</li>
+</ul>
+<h3 id="anthropic-hh-best-of-128">实验三（Anthropic-HH 对话）：不靠昂贵采样，逼近甚至追平 Best-of-128</h3>
+<ul>
+<li><strong>任务设定</strong>：在包含约 17 万条“有用且无害（Helpful &amp; Harmless）”单轮/多轮对话偏好的 Anthropic-HH 数据集上，训练 <strong>Pythia-2.8B</strong> 模型。</li>
+<li><strong>核心发现</strong>：<ul>
+<li>传统的 PPO 在这个任务上非常难训稳；而 DPO 不仅轻松超过了数据集里原本的“好回答（Chosen）”，而且在对话质量上直接<strong>追平甚至逼近了 Best-of-128</strong>（也就是让模型一口气生成 128 个回答再挑最好那个——推理成本暴涨 128 倍的豪华基线），但 DPO 推理时只需要生成 <strong>1 次</strong>！</li>
+</ul>
+</li>
+</ul>
+<h3 id="gpt-4">泛化能力与人工验证：换到新闻摘要依然稳健，GPT-4 裁判靠谱吗？</h3>
+<p>研究者还专门补了两个防杠精的实验：</p>
+<ol>
+<li><strong>分布外泛化（Out-of-Distribution Generalization）</strong>：把在 Reddit 论坛帖子（TL;DR）上训好的 DPO 和 PPO 模型，直接拉去给 <strong>CNN/DailyMail 新闻文章</strong>写摘要（完全没见过的领域）。结果 DPO 依然大幅领先 PPO，证明 DPO 并没有“死记硬背”训练集，而是真正学到了可迁移的摘要质量偏好。</li>
+<li><strong>人类验证 GPT-4 裁判</strong>：随机抽样请真人标注员盲测，发现 GPT-4 裁判与人类裁判的一致率高达 70%+，几乎和人类标注员之间的一致率持平，验证了评测结论的可靠性。</li>
+</ol>
+<hr/>
+<h2 id="iv-dpo">IV 小结与回顾：如何多视角理解 DPO</h2>
+<p>在切入源码之前，让我们像高手复盘武功招式一样，停下来从<strong>四个不同的视角</strong>把 DPO 重新看一遍。当你能用这四种语言自如地解释 DPO 时，它的底层原理就已经彻底刻进你的骨子里了。</p>
+<h3 id="1">1. 数学与优化视角：从公式与梯度获得直觉</h3>
+<p>把 DPO 的损失和梯度摆在一起看：</p>
+<ul>
+<li><strong>Loss</strong>：<span class="arithmatex">\(-\log \sigma\Big(\beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\Big)\)</span></li>
+<li><strong>梯度</strong>：以 <span class="arithmatex">\(\sigma\big(\hat{r}_\theta(y_l) - \hat{r}_\theta(y_w)\big)\)</span> 为动态权重，向上推 <span class="arithmatex">\(\log \pi_\theta(y_w \mid x)\)</span>、向下压 <span class="arithmatex">\(\log \pi_\theta(y_l \mid x)\)</span>。</li>
+</ul>
+<p>从优化视角看，DPO 本质上是一种<strong>带参考锚点、带自适应错题加权的对比分类损失（Contrastive Binary Cross-Entropy）</strong>。没有采样、没有高方差的策略梯度、没有双层博弈（Actor-Critic），只是一个极其光滑、良态的监督式梯度下降问题。</p>
+<h3 id="2-your-language-model-is-secretly-a-reward-model">2. 强化学习视角：为什么说“Your Language Model is Secretly a Reward Model”</h3>
+<p>传统 RLHF 把“评价好坏（Reward Model）”和“采取行动（Policy）”拆成两个割裂的大脑：先教裁判怎么打分，再让演员看着裁判脸色反复排练。</p>
+<p>DPO 揭示了一个深刻的对偶关系：<strong>只要给定参考基线 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 和温度 <span class="arithmatex">\(\beta\)</span>，演员的策略 <span class="arithmatex">\(\pi_\theta\)</span> 本身就等价于一个裁判 <span class="arithmatex">\(\hat{r}_\theta(x, y) = \beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}\)</span></strong>。</p>
+<ul>
+<li>如果新模型 <span class="arithmatex">\(\pi_\theta\)</span> 相比老模型 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 大幅提升了某句回答的概率，说明它内心给这句话打了高分；</li>
+<li>如果大幅压低了某句回答的概率，说明它内心给这句话打了负分。</li>
+</ul>
+<p>因此，<strong>直接用人类偏好去训练这个“隐式裁判”准确地区分好坏回答，等价于一步到位地求出了 KL 约束下的最优强化学习策略！</strong></p>
+<h3 id="3-beta-pi_textref">3. 概率分布与“橡皮筋”视角：理解 <span class="arithmatex">\(\beta\)</span> 与 <span class="arithmatex">\(\pi_{\text{ref}}\)</span></h3>
+<p>把所有可能回答想象成一片起伏的地形图，高度代表概率：</p>
+<ul>
+<li><strong><span class="arithmatex">\(\pi_{\text{ref}}\)</span> 是初始地形</strong>：它保留了预训练和 SFT 带来的语法、逻辑、世界知识和多样表达。</li>
+<li><strong>DPO 是在重塑地形</strong>：把人类喜欢的山峰（<span class="arithmatex">\(y_w\)</span>）拔高，把人类讨厌的洼地（<span class="arithmatex">\(y_l\)</span>）挖深。</li>
+<li><strong><span class="arithmatex">\(\beta\)</span> 是地壳的硬度（橡皮筋的弹力）</strong>：<ul>
+<li><span class="arithmatex">\(\beta\)</span> 很大（如 <code>0.5</code>）：地壳很硬，哪怕给偏好信号，地形也只微调一点点，非常保守安全；</li>
+<li><span class="arithmatex">\(\beta\)</span> 很小（如 <code>0.05</code> 或 <code>0.1</code>）：地壳很软，模型会非常激进地迎合偏好数据，但过小容易过拟合、忘掉原本的通用能力。</li>
+</ul>
+</li>
+</ul>
+<h3 id="4-dpo">4. 系统与工程视角：DPO 到底省掉了哪些开销</h3>
+<p>把 PPO 和 DPO 放到 GPU 集群上对比，差距一目了然：</p>
+<div aria-label="数据表格（可横向滚动）" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: left;">对比维度</th>
+<th style="text-align: left;">传统 RLHF（PPO）</th>
+<th style="text-align: left;">DPO</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>需要加载的大模型数量</strong></td>
+<td style="text-align: left;"><strong>4 个</strong>（Actor、Critic、Ref、RM）</td>
+<td style="text-align: left;"><strong>2 个</strong>（Policy、Ref，且 Ref 无需梯度和半精度即可）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>训练中是否需要在线生成文本</strong></td>
+<td style="text-align: left;"><strong>需要</strong>（极慢，占大量时间）</td>
+<td style="text-align: left;"><strong>不需要</strong>（纯静态数据前向+反向，和 SFT 一样快）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>训练稳定性与调参难度</strong></td>
+<td style="text-align: left;">极难调参，极易 Reward Hacking 崩溃</td>
+<td style="text-align: left;">非常稳定，核心超参基本只有 <code>lr</code> 和 <code>beta</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>数据利用率</strong></td>
+<td style="text-align: left;">在线采样，支持探索新回答</td>
+<td style="text-align: left;">离线静态偏好对，依赖数据分布质量</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>Recap</strong>：到这里，你已经彻底打通了 DPO 论文的全部理论脉络！接下来最激动人心的时刻到了——打开 <a href="https://github.com/eric-mitchell/direct-preference-optimization"><code>direct-preference-optimization</code></a>，亲眼看看上面这些数学公式，是如何一行行变成能跑起来的 PyTorch 代码的。</p>
+</blockquote>
+<hr/>
+<h2 id="v-direct-preference-optimization">V 深入官方源码：逐文件拆解 <code>direct-preference-optimization</code> 仓库</h2>
+<p>很多代码基础一般的同学，打开一个 GitHub 仓库最容易犯的错，就是按文件名首字母一个个从第 1 行硬啃到最后一行——看两页就被各种工程杂活绕晕了。</p>
+<p>读源码的正确姿势是：<strong>先看全景地图，再跟着“一条数据从出生到更新权重”的生命周期一路追下去</strong>。好消息是，DPO 作者写的这份官方仓库（<a href="https://github.com/eric-mitchell/direct-preference-optimization"><code>direct-preference-optimization</code></a>）极其干净克制，核心 Python 代码一共只有 <strong>4 个文件</strong>，总计不到 1200 行！</p>
+<h3 id="4">仓库全景地图：4 个核心文件 + 配置目录各自干什么</h3>
+<div aria-label="数据表格（可横向滚动）" class="table-scroll" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: left;">文件 / 目录</th>
+<th style="text-align: center;">代码行数</th>
+<th style="text-align: left;">角色定位（人话翻译）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/config/config.yaml">config/</a></td>
+<td style="text-align: center;">YAML 配置</td>
+<td style="text-align: left;"><strong>实验菜单</strong>：用 Hydra 管理超参数，不改代码就能切换模型（GPT-2 / Pythia / Llama）、Loss（SFT / DPO）和学习率。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py">preference_datasets.py</a></td>
+<td style="text-align: center;">386 行</td>
+<td style="text-align: left;"><strong>洗菜切菜工（数据流水线）</strong>：下载 Anthropic-HH、SHP、StackExchange 数据集，统一整理格式、分词、截断、打上 <code>-100</code> 掩码并拼成一个个 Batch。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/train.py">train.py</a></td>
+<td style="text-align: center;">118 行</td>
+<td style="text-align: left;"><strong>总指挥官（程序入口）</strong>：读取配置、把 <code>policy</code> 和 <code>reference_model</code> 两个模型加载进内存、灌入 SFT 权重，然后拉起单卡或多卡训练进程。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/trainers.py">trainers.py</a></td>
+<td style="text-align: center;">545 行</td>
+<td style="text-align: left;"><strong>算法心脏（核心实现）</strong>：实现 <code>_get_batch_logps</code>、<code>concatenated_forward</code>、<code>preference_loss</code>（DPO/cDPO/IPO），以及完整的训练、评估、保存、多卡 FSDP 逻辑。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/utils.py">utils.py</a></td>
+<td style="text-align: center;">175 行</td>
+<td style="text-align: left;"><strong>后勤工具箱</strong>：关掉 Dropout、按卡切片数据、找空闲端口、张量补齐（Padding）、多卡聚合指标（<code>all_gather</code>）等杂活函数。</td>
+</tr>
+</tbody>
+</table></div>
+<p>在钻进每一行代码之前，先看懂这张<strong>全仓库数据流全景图</strong>：</p>
+<pre aria-label="流程图" class="mermaid">flowchart TD
+    A["原始数据集 (hh / shp / se) — preference_datasets.py"] --&gt; B["tokenize_batch_element：分词、截断、Prompt 标为 -100"]
+    B --&gt; C["get_collate_fn：Prompt 左填充 / 回答右填充 -&gt; Batch"]
+    C --&gt; D["train.py：加载同源 SFT 权重到 policy (可训练) 与 reference_model (冻结)"]
+    D --&gt; E["concatenated_inputs：将 chosen 与 rejected 沿 batch 维拼成 2B"]
+    E --&gt; F1["policy 前向 + _get_batch_logps -&gt; policy_chosen/rejected_logps"]
+    E --&gt; F2["torch.no_grad 下 reference_model 前向 -&gt; ref_chosen/rejected_logps"]
+    F1 --&gt; G["preference_loss (trainers.py L45-87)：计算 DPO Loss 与隐式奖励"]
+    F2 --&gt; G
+    G --&gt; H["loss.backward() -&gt; clip_gradient() -&gt; optimizer.step()：仅更新 policy"]</pre>
+<p>盯着这张图记住主线，下面我们顺着流水线，一关一关把代码拆得明明白白。</p>
+<hr/>
+<h3 id="51-config-hydra-loss">5.1 配置系统（<code>config/</code> + Hydra）：不改代码怎么切换模型、数据集和 Loss？</h3>
+<p>打开 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/config/config.yaml">config/config.yaml</a>，你会发现这个项目使用了 Facebook 开源的 <strong>Hydra</strong> 配置框架。对小白来说，只需要理解它的一个特点：<strong>YAML 文件里写默认值，命令行里写 <code>key=value</code> 就能动态覆盖！</strong></p>
+<p>在 <code>config/</code> 下有三层配置：</p>
+<ol>
+<li><strong>全局训练配置</strong>（<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/config/config.yaml">config/config.yaml</a>）：<ul>
+<li><code>lr: 5e-7</code>：注意这个极小的学习率！大模型微调（尤其是 DPO）学习率通常比常规深度学习小两三个数量级，步子迈大了直接把语言能力扯碎。</li>
+<li><code>optimizer: RMSprop</code>：注释里专门解释了为什么默认用 <code>RMSprop</code> 而不是 <code>Adam</code>——效果和 Adam 差不多，但省了一半优化器状态显存（只需要存二阶矩，不需要存一阶动量）！</li>
+<li><code>warmup_steps: 150</code>：前 150 步线性把学习率从接近 0 慢慢热身到 <code>lr</code>，防止刚开始梯度太猛。</li>
+<li><code>max_length: 512</code>、<code>max_prompt_length: 256</code>：整条样本（提问+回答）最多 512 个 token，其中提问最多占 256 个 token。</li>
+<li><code>eval_every: 20_000</code>：<strong>注意单位是样本数（examples），不是步数（steps）！</strong></li>
+</ul>
+</li>
+<li><strong>模型配置</strong>（如 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/config/model/pythia28.yaml">config/model/pythia28.yaml</a>、<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/config/model/gpt2-large.yaml">config/model/gpt2-large.yaml</a>）：<ul>
+<li><code>policy_dtype: float32</code>（策略模型默认用 32 位全精度存权重，保证更新精确）；</li>
+<li><code>reference_dtype: float16</code>（参考模型只做推理不求梯度，直接用半精度省一半显存！）；</li>
+<li><code>block_name</code>（如 <code>GPT2Block</code>、<code>GPTNeoXLayer</code>、<code>LlamaDecoderLayer</code>）：给多卡 FSDP 指明“按哪个 Transformer 层来切分模型”。</li>
+</ul>
+</li>
+<li><strong>损失函数配置</strong>（<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/config/loss/sft.yaml">config/loss/sft.yaml</a> 和 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/config/loss/dpo.yaml">config/loss/dpo.yaml</a>）：<ul>
+<li><code>dpo.yaml</code> 里定义了 <code>beta: ???</code>（三个问号表示<strong>必填项</strong>，命令行不传 <code>loss.beta=0.1</code> 就会直接报错提醒你）、<code>label_smoothing: 0</code>（对应 cDPO）和 <code>reference_free: false</code>。</li>
+</ul>
+</li>
+</ol>
+<hr/>
+<h3 id="52-preference_datasetspy-tensor">5.2 数据流水线（<code>preference_datasets.py</code>）：从原始对话到模型能吃的 Tensor</h3>
+<p>打开 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py">preference_datasets.py</a>，它的任务是把千奇百怪的原始数据集，统统变成 PyTorch 神经网络能直接做矩阵乘法的整数张量。</p>
+<h4 id="1-responsespairs-sft_target">1. 统一的数据格式约定：<code>responses</code>、<code>pairs</code> 与 <code>sft_target</code></h4>
+<p>不管原始数据来自 Anthropic-HH、Stanford Human Preferences（SHP）还是 StackExchange（SE），作者强行要求每个数据加载函数都返回<strong>同一个字典结构</strong>（见 <code>get_hh</code> 注释 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py#L123-L133">L123-133</a>）：</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+    <span class="s1">'prompt1'</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s1">'responses'</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>        <span class="c1"># 针对这个提问的所有候选回答列表</span>
+        <span class="s1">'pairs'</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]],</span><span class="c1"># 偏好对列表，(好回答下标, 坏回答下标)</span>
+        <span class="s1">'sft_target'</span><span class="p">:</span> <span class="nb">str</span>              <span class="c1"># 阶段一跑 SFT 时要模仿的那条标准好回答</span>
+    <span class="p">},</span>
+    <span class="o">...</span>
+<span class="p">}</span>
+</code></pre></div>
+<blockquote>
+<p><strong>Thinking</strong>：为什么要把同一个 <code>prompt</code> 下的多条回答和偏好对归并在一起？
+因为像 StackExchange 这种问答社区，一个问题下面可能有 5 个不同点赞数的回答，两两配对能组出 <span class="arithmatex">\(C_5^2 = 10\)</span> 组偏好对（见 <code>get_se</code> <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py#L74-L77">L74-77</a>）。而像 SHP 数据集，作者还在 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py#L104-L106">L104-106</a> 偷偷做了一个很讲究的数据清洗：<code>if score_ratio &lt; 2: continue</code>——只保留好回答点赞数至少是坏回答 2 倍以上的清晰样本，过滤掉含糊不清的噪声偏好对！</p>
+</blockquote>
+<h4 id="2-tokenize_batch_elementeos-100">2. <code>tokenize_batch_element</code>：截断策略、EOS 拼接与核心密码 <code>-100</code></h4>
+<p>这是新手最容易迷糊、但也最关键的函数（<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py#L214-L277">L214-277</a>）。我们一步步跟着它走：</p>
+<ol>
+<li>
+<p><strong>分别分词 + 补上结束符 EOS</strong>（<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py#L225-L237">L225-237</a>）：
+   先把 <code>prompt</code>、<code>chosen</code>、<code>rejected</code> 分别切成 token ID 列表，然后<strong>只在回答末尾</strong>追加 <code>tokenizer.eos_token_id</code>（End-Of-Sequence 结束符），告诉模型“说到这里就该闭嘴停下来了”。</p>
+</li>
+<li>
+<p><strong>聪明的截断策略（先砍提问，实在不行再砍回答）</strong>（<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py#L241-L253">L241-253</a>）：
+   如果 <code>prompt + 较长回答</code> 超过了 <code>max_length</code>（比如 512）：</p>
+<ul>
+<li>先截断 <code>prompt</code> 到 <code>max_prompt_length</code>（256）。并且这里区分了两种模式（见 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py#L319">L319</a>）：<ul>
+<li>如果是 <strong>多轮对话 <code>hh</code></strong>：用 <code>keep_end</code>（保留<strong>后半段</strong>，因为最近这一轮用户说了什么最重要！）；</li>
+<li>如果是 <strong>问答帖 <code>shp</code> / <code>se</code></strong>：用 <code>keep_start</code>（保留<strong>前半段</strong>，因为主旨通常写在开头）。</li>
+</ul>
+</li>
+<li>如果砍完 prompt 还是超长，最后才忍痛截断 <code>chosen</code> 和 <code>rejected</code> 回答。
+3. <strong>构造标签 <code>labels</code>——为什么把 Prompt 部分全部涂成 <code>-100</code>？</strong>（<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py#L256-L261">L256-261</a>）：</li>
+</ul>
+</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="n">chosen_sequence_tokens</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">prompt_tokens</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">+</span> <span class="n">chosen_tokens</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">chosen_tokens</span><span class="p">}</span>
+<span class="n">chosen_sequence_tokens</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">]</span> <span class="o">=</span> <span class="n">chosen_sequence_tokens</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">][:]</span>
+<span class="n">chosen_sequence_tokens</span><span class="p">[</span><span class="s1">'labels'</span><span class="p">][:</span><span class="nb">len</span><span class="p">(</span><span class="n">prompt_tokens</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">])]</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="mi">100</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">prompt_tokens</span><span class="p">[</span><span class="s1">'input_ids'</span><span class="p">])</span>
+</code></pre></div>
+<blockquote>
+<p><strong>Question</strong>：为什么 <code>labels</code> 要把前面属于 <code>prompt</code> 的那一段统统改成 <code>-100</code>？</p>
+<p><strong>答</strong>：回想第 0.1 节的公式，我们要算的是<strong>条件对数概率</strong> <span class="arithmatex">\(\log \pi_\theta(y \mid x)\)</span>——也就是<strong>在已知提问 <span class="arithmatex">\(x\)</span> 的前提下，只算回答 <span class="arithmatex">\(y\)</span> 这部分每个 token 的对数概率之和</strong>！
+我们并不需要模型去预测“用户会问什么问题”，也不应该在用户的提问文本上算 Loss！在 PyTorch 生态里，<code>-100</code> 是约定俗成的“<strong>忽略掩码（ignore_index）</strong>”。把提问部分的标签全部填成 <code>-100</code>，后面算对数概率时就会精准地只累加回答部分的 token，把提问部分彻底屏蔽掉！</p>
+</blockquote>
+<h4 id="3-get_collate_fn-prompt-flip">3. <code>get_collate_fn</code>：为什么 <code>prompt</code> 要“左填充（flip）”，而回答要“右填充”？</h4>
+<p>在 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py#L180-L211">L180-211</a> 里，有一段看起来特别魔幻的代码：</p>
+<div class="highlight"><pre><span></span><code><span class="k">if</span> <span class="s1">'prompt'</span> <span class="ow">in</span> <span class="n">k</span><span class="p">:</span>
+    <span class="n">to_pad</span> <span class="o">=</span> <span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">LongTensor</span><span class="p">(</span><span class="n">ex</span><span class="p">[</span><span class="n">k</span><span class="p">][::</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="k">for</span> <span class="n">ex</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">]</span> <span class="c1"># 先把序列倒过来！</span>
+<span class="o">...</span>
+<span class="n">padded_batch</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">pad_sequence</span><span class="p">(</span><span class="n">to_pad</span><span class="p">,</span> <span class="n">batch_first</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">padding_value</span><span class="o">=</span><span class="n">padding_value</span><span class="p">)</span>
+<span class="k">if</span> <span class="s1">'prompt'</span> <span class="ow">in</span> <span class="n">k</span><span class="p">:</span>
+    <span class="n">padded_batch</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">padded_batch</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">flip</span><span class="p">(</span><span class="n">dims</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>         <span class="c1"># 补齐后再翻回去！</span>
+</code></pre></div>
+<blockquote>
+<p><strong>Thinking</strong>：作者为什么要把 <code>prompt</code> 先倒序、补齐、再翻回来，折腾这一圈实现<strong>左填充（Left Padding）</strong>，而 <code>chosen</code> 和 <code>rejected</code> 却是正常的<strong>右填充（Right Padding）</strong>？</p>
+<p><strong>答</strong>：因为 <code>prompt_input_ids</code> 在评估阶段会被直接喂给 <code>model.generate()</code> 让模型<strong>批量续写</strong>！
+想象两句长短不一的提问同时送进 GPU 生成：</p>
+<ul>
+<li>如果右填充：<code>[你, 好, &lt;PAD&gt;, &lt;PAD&gt;]</code> ——模型续写时，紧接着 <code>&lt;PAD&gt;</code> 后面往外吐字，注意力全乱套了！</li>
+<li>如果左填充：<code>[&lt;PAD&gt;, &lt;PAD&gt;, 你, 好]</code> ——两句提问的<strong>最后一个真实词全都齐刷刷对齐在最右边</strong>，模型顺理成章就能紧挨着右边批量往下吐字！
+而 <code>chosen</code> 和 <code>rejected</code> 只需要做一次前向计算概率（不需要续写），所以用常规的右填充即可，并且 <code>labels</code> 的填充值同样是 <code>-100</code>，确保填充位完全不参与 Loss 计算。</li>
+</ul>
+</blockquote>
+<hr/>
+<h3 id="53-trainpy">5.3 启动入口（<code>train.py</code>）：两个一模一样的模型是如何诞生的</h3>
+<p>打开 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/train.py">train.py</a>，整个文件只有 118 行，结构一目了然。盯紧 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/train.py#L80-L103">L80-103</a> 这段核心初始化逻辑：</p>
+<div class="highlight"><pre><span></span><code><span class="n">policy</span> <span class="o">=</span> <span class="n">transformers</span><span class="o">.</span><span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">name_or_path</span><span class="p">,</span> <span class="o">...</span><span class="p">,</span> <span class="n">torch_dtype</span><span class="o">=</span><span class="n">policy_dtype</span><span class="p">,</span> <span class="o">**</span><span class="n">model_kwargs</span><span class="p">)</span>
+<span class="n">disable_dropout</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">loss</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="p">{</span><span class="s1">'dpo'</span><span class="p">,</span> <span class="s1">'ipo'</span><span class="p">}:</span>
+    <span class="n">reference_model</span> <span class="o">=</span> <span class="n">transformers</span><span class="o">.</span><span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+        <span class="n">config</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">name_or_path</span><span class="p">,</span> <span class="o">...</span><span class="p">,</span> <span class="n">torch_dtype</span><span class="o">=</span><span class="n">reference_dtype</span><span class="p">,</span> <span class="o">**</span><span class="n">model_kwargs</span><span class="p">)</span>
+    <span class="n">disable_dropout</span><span class="p">(</span><span class="n">reference_model</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">reference_model</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+<p>这段短短 15 行代码里藏着三个非常重要的工程细节：</p>
+<ol>
+<li><strong>SFT 与 DPO 共享同一套入口</strong>：当 <code>loss=sft</code> 时，根本不加载 <code>reference_model</code>（设为 <code>None</code>）；只有 <code>loss</code> 是 <code>dpo</code> 或 <code>ipo</code> 时，才会多加载一份 <code>reference_model</code>。</li>
+<li>
+<p><strong>为什么要调用 <code>disable_dropout(policy)</code> 和 <code>disable_dropout(reference_model)</code>？</strong>（实现见 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/utils.py#L99-L103">utils.py L99-103</a>）</p>
+<blockquote>
+<p><strong>Tips</strong>：Dropout 会在训练时随机把一部分神经元置零。如果开着 Dropout 跑 DPO，哪怕在 Step 0 两个模型权重完全相同，前向传播时随机丢掉的神经元不一样，也会导致 <code>policy_logps</code> 和 <code>reference_logps</code> 平白无故产生随机噪声差值，严重干扰精细的 KL 约束！所以官方实现干脆把两个模型的 Dropout 概率 <code>module.p</code> 全部设为 <code>0</code>。</p>
+</blockquote>
+</li>
+<li>
+<p><strong>加载 SFT 权重（<code>model.archive</code>）</strong>（<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/train.py#L96-L103">L96-103</a>）：
+   跑阶段二（DPO）时，我们在命令行传入阶段一训好的 <code>policy.pt</code> 路径。代码会把这份 SFT 权重<strong>同时加载给 <code>policy</code> 和 <code>reference_model</code></strong>！从此它们站在完全相同的起跑线 <span class="arithmatex">\(\pi^{\text{SFT}}\)</span> 上出发——随后 <code>reference_model</code> 设为 <code>.eval()</code> 彻底冻住，只有 <code>policy</code> 开始奔跑。</p>
+</li>
+</ol>
+<hr/>
+<h3 id="54-trainerspy-30-pytorch">5.4 算法心脏（<code>trainers.py</code>）：把论文公式翻译成 30 行 PyTorch 代码</h3>
+<p>现在来到全仓库含金量最高的文件：<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/trainers.py">trainers.py</a>。我们按执行顺序，把最核心的 4 个函数逐行吃透。</p>
+<h4 id="1-concatenated_inputs-concatenated_forward">1. <code>concatenated_inputs</code> &amp; <code>concatenated_forward</code>：把好坏回答拼在一起，一次前向算完</h4>
+<p>位置：<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/trainers.py#L118-L142">trainers.py L118-142</a> 与 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/trainers.py#L210-L220">L210-220</a>。</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">concatenated_forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">batch</span><span class="p">):</span>
+    <span class="n">concatenated_batch</span> <span class="o">=</span> <span class="n">concatenated_inputs</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
+    <span class="n">all_logits</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span>
+        <span class="n">concatenated_batch</span><span class="p">[</span><span class="s1">'concatenated_input_ids'</span><span class="p">],</span>
+        <span class="n">attention_mask</span><span class="o">=</span><span class="n">concatenated_batch</span><span class="p">[</span><span class="s1">'concatenated_attention_mask'</span><span class="p">]</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">logits</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">all_logps</span> <span class="o">=</span> <span class="n">_get_batch_logps</span><span class="p">(</span><span class="n">all_logits</span><span class="p">,</span> <span class="n">concatenated_batch</span><span class="p">[</span><span class="s1">'concatenated_labels'</span><span class="p">],</span> <span class="n">average_log_prob</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">chosen_logps</span> <span class="o">=</span> <span class="n">all_logps</span><span class="p">[:</span><span class="n">batch</span><span class="p">[</span><span class="s1">'chosen_input_ids'</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
+    <span class="n">rejected_logps</span> <span class="o">=</span> <span class="n">all_logps</span><span class="p">[</span><span class="n">batch</span><span class="p">[</span><span class="s1">'chosen_input_ids'</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]:]</span>
+    <span class="k">return</span> <span class="n">chosen_logps</span><span class="p">,</span> <span class="n">rejected_logps</span>
+</code></pre></div>
+<blockquote>
+<p><strong>Thinking</strong>：为什么不先调用一次 <code>model(chosen)</code>，再调用一次 <code>model(rejected)</code>，反而要多写一个 <code>concatenated_inputs</code> 把它们沿 batch 维度拼成一个大小为 <code>2 * B</code> 的大 batch 再拆开？</p>
+<p><strong>答</strong>：作者在注释里给了解释——<strong>为了多卡 FSDP 的速度！</strong> 在 FSDP 分布式训练中，每做一次前向传播都要在多张 GPU 之间做一次参数聚合通信（All-Gather）。如果好回答和坏回答分两次前向，通信开销直接翻倍！把它们补齐到相同最大长度 <code>max_length</code> 后沿 <code>dim=0</code> 拼成一块，就能<strong>一次前向全算完</strong>，前半段 <code>[:B]</code> 是 <code>chosen_logps</code>，后半段 <code>[B:]</code> 是 <code>rejected_logps</code>！另外注意 <code>.logits.to(torch.float32)</code>：哪怕模型用半精度前向，算对数概率前也会升回 <code>float32</code> 保证数值精度不溢出。</p>
+</blockquote>
+<h4 id="2-_get_batch_logps-shift-torchgather">2. <code>_get_batch_logps</code>：最容易让小白晕车的 shift 对齐与 <code>torch.gather</code></h4>
+<p>位置：<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/trainers.py#L90-L115">trainers.py L90-115</a>。这 15 行代码是全仓库唯一有点绕的 PyTorch 张量操作，我们用<strong>一个具体的小例子</strong>彻底把它拆平！</p>
+<p>先看原代码：
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_get_batch_logps</span><span class="p">(</span><span class="n">logits</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">FloatTensor</span><span class="p">,</span> <span class="n">labels</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">LongTensor</span><span class="p">,</span> <span class="n">average_log_prob</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
+    <span class="k">assert</span> <span class="n">logits</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">labels</span><span class="o">.</span><span class="n">shape</span>
+
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">labels</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">logits</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]</span>
+    <span class="n">loss_mask</span> <span class="o">=</span> <span class="p">(</span><span class="n">labels</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">100</span><span class="p">)</span>
+
+    <span class="c1"># dummy token; we'll ignore the losses on these tokens later</span>
+    <span class="n">labels</span><span class="p">[</span><span class="n">labels</span> <span class="o">==</span> <span class="o">-</span><span class="mi">100</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="n">per_token_logps</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span><span class="n">logits</span><span class="o">.</span><span class="n">log_softmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">dim</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">labels</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">average_log_prob</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">per_token_logps</span> <span class="o">*</span> <span class="n">loss_mask</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">loss_mask</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">per_token_logps</span> <span class="o">*</span> <span class="n">loss_mask</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</code></pre></div></p>
+<p>我们来画一张“微观透视表”！假设 <code>batch_size = 1</code>，词表大小 <code>V = 1000</code>，输入序列只有 4 个 token：<code>[你, 好, 世, 界]</code>（前 2 个字是 prompt，后 2 个字是回答），对应的 <code>labels</code> 是 <code>[-100, -100, 世(id=52), 界(id=88)]</code>。</p>
+<ul>
+<li>
+<p><strong>第一步：错位对齐（Shift）</strong>（L103-104）
+  记住自回归语言模型的规则：<strong>第 <span class="arithmatex">\(t\)</span> 个位置输出的 <code>logits[:, t, :]</code>，预测的是第 <span class="arithmatex">\(t+1\)</span> 个位置的词！</strong></p>
+<ul>
+<li>位置 0（输入 <code>你</code>）的预测 <span class="arithmatex">\(\rightarrow\)</span> 对应位置 1 的真实词（<code>好</code>，标签 <code>-100</code>）；</li>
+<li>位置 1（输入 <code>好</code>）的预测 <span class="arithmatex">\(\rightarrow\)</span> 对应位置 2 的真实词（<code>世</code>，标签 <code>52</code>）；</li>
+<li>位置 2（输入 <code>世</code>）的预测 <span class="arithmatex">\(\rightarrow\)</span> 对应位置 3 的真实词（<code>界</code>，标签 <code>88</code>）；</li>
+<li>
+<p>位置 3（输入 <code>界</code>）的预测 <span class="arithmatex">\(\rightarrow\)</span> 后面已经没有真实词了，扔掉！
+所以：<code>logits</code> 砍掉最后一个位置（<code>[:, :-1, :]</code>），<code>labels</code> 砍掉第一个位置（<code>[:, 1:]</code>）。
+此时对齐后的 3 个位置变为：</p>
+</li>
+<li>
+<p><code>labels</code>：<code>[-100, 52, 88]</code>（形状 <code>[1, 3]</code>）</p>
+</li>
+<li><code>loss_mask = (labels != -100)</code>：<code>[False, True, True]</code>（即 <code>[0, 1, 1]</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>第二步：为什么把 <code>-100</code> 临时替换成 <code>0</code>？</strong>（L108）
+  接下来我们要用 <code>torch.gather</code> 根据 <code>labels</code> 里的 token 编号去词表里“查表取值”。如果你把索引 <code>-100</code> 直接传给 <code>torch.gather</code>，PyTorch 会立刻报<strong>数组越界崩溃</strong>！
+  所以作者先用 <code>loss_mask</code> 记下哪些位置是有效回答，然后把 <code>-100</code> 临时改成一个合法的哑元索引 <code>0</code>（变成 <code>[0, 52, 88]</code>），等查完表再用 <code>loss_mask</code> 乘以 0 把它抹掉！太机智了！</p>
+</li>
+<li>
+<p><strong>第三步：<code>log_softmax</code> + <code>torch.gather</code> 查表</strong>（L110）</p>
+<ul>
+<li><code>logits.log_softmax(-1)</code>：沿着最后一个维度（词表维 <code>V=1000</code>）做对数 Softmax，把每个位置对 1000 个词的原始打分，变成合法的 1000 个对数概率，形状仍是 <code>[B, L-1, V]</code>。</li>
+<li><code>torch.gather(..., dim=2, index=labels.unsqueeze(2)).squeeze(2)</code>：翻译成人话就是“<strong>在每个位置上，不要那 1000 个词的全部概率，只把真实回答里那个词（如第 52 号词、第 88 号词）对应的对数概率精准抠出来！</strong>”</li>
+<li>抠出来后的 <code>per_token_logps</code> 形状变成 <code>[B, L-1]</code>，比如 <code>[-3.1, -0.8, -1.2]</code>。</li>
+</ul>
+</li>
+<li>
+<p><strong>第四步：乘掩码并求和</strong>（L115）
+  因为 <code>average_log_prob=False</code>，所以计算：
+  <code>([-3.1, -0.8, -1.2] * [0, 1, 1]).sum(-1)</code> <span class="arithmatex">\(= 0 + (-0.8) + (-1.2) = \mathbf{-2.0}\)</span>！
+  这就是整条回答的精确条件对数概率 <span class="arithmatex">\(\log \pi_\theta(y \mid x) = \sum_{t=1}^T \log \pi_\theta(y_t \mid x, y_{&lt;t})\)</span>，形状为 <code>[B]</code>！</p>
+</li>
+</ul>
+<blockquote>
+<p><strong>Tips</strong>：注意看 <code>average_log_prob=False</code>！官方 DPO 严格遵循论文，对回答里所有 token 的对数概率做<strong>求和（sum）</strong>而不是求平均（mean）。因为只有求和才严格对应序列联合概率的对数 <span class="arithmatex">\(\log \prod_t p_t = \sum_t \log p_t\)</span>，数学推导里的闭式解才严格成立。（不过这也埋下了一个后来学术界热议的伏笔：长回答求和项多，容易产生长度偏好偏差，第 VII 章讲 SimPO 时我们会再提它！）</p>
+</blockquote>
+<h4 id="3-preference_loss-dpocdpo-ipo-15">3. <code>preference_loss</code>：原汁原味的 DPO、cDPO 与 IPO 都在这 15 行里</h4>
+<p>位置：<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/trainers.py#L45-L87">trainers.py L45-87</a>。把前面第 II 章的论文公式摆在旁边，逐行对照着读这段代码，简直是一种享受：</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">preference_loss</span><span class="p">(</span><span class="n">policy_chosen_logps</span><span class="p">,</span> <span class="n">policy_rejected_logps</span><span class="p">,</span>
+                    <span class="n">reference_chosen_logps</span><span class="p">,</span> <span class="n">reference_rejected_logps</span><span class="p">,</span>
+                    <span class="n">beta</span><span class="p">,</span> <span class="n">label_smoothing</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">ipo</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">reference_free</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+
+    <span class="n">pi_logratios</span> <span class="o">=</span> <span class="n">policy_chosen_logps</span> <span class="o">-</span> <span class="n">policy_rejected_logps</span>
+    <span class="n">ref_logratios</span> <span class="o">=</span> <span class="n">reference_chosen_logps</span> <span class="o">-</span> <span class="n">reference_rejected_logps</span>
+
+    <span class="k">if</span> <span class="n">reference_free</span><span class="p">:</span>
+        <span class="n">ref_logratios</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">pi_logratios</span> <span class="o">-</span> <span class="n">ref_logratios</span>  <span class="c1"># 即 log(π(y_w)/π_ref(y_w)) - log(π(y_l)/π_ref(y_l))</span>
+
+    <span class="k">if</span> <span class="n">ipo</span><span class="p">:</span>
+        <span class="n">losses</span> <span class="o">=</span> <span class="p">(</span><span class="n">logits</span> <span class="o">-</span> <span class="mi">1</span><span class="o">/</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">beta</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span>  <span class="c1"># IPO Loss (Azar et al., 2023 Eq. 17)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># label_smoothing=0 时退化为原论文 Eq. 7: -F.logsigmoid(beta * logits)</span>
+        <span class="c1"># label_smoothing&gt;0 时为 Conservative DPO (cDPO)</span>
+        <span class="n">losses</span> <span class="o">=</span> <span class="o">-</span><span class="n">F</span><span class="o">.</span><span class="n">logsigmoid</span><span class="p">(</span><span class="n">beta</span> <span class="o">*</span> <span class="n">logits</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">label_smoothing</span><span class="p">)</span> \
+                 <span class="o">-</span> <span class="n">F</span><span class="o">.</span><span class="n">logsigmoid</span><span class="p">(</span><span class="o">-</span><span class="n">beta</span> <span class="o">*</span> <span class="n">logits</span><span class="p">)</span> <span class="o">*</span> <span class="n">label_smoothing</span>
+
+    <span class="n">chosen_rewards</span> <span class="o">=</span> <span class="n">beta</span> <span class="o">*</span> <span class="p">(</span><span class="n">policy_chosen_logps</span> <span class="o">-</span> <span class="n">reference_chosen_logps</span><span class="p">)</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span>
+    <span class="n">rejected_rewards</span> <span class="o">=</span> <span class="n">beta</span> <span class="o">*</span> <span class="p">(</span><span class="n">policy_rejected_logps</span> <span class="o">-</span> <span class="n">reference_rejected_logps</span><span class="p">)</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span>
+
+    <span class="k">return</span> <span class="n">losses</span><span class="p">,</span> <span class="n">chosen_rewards</span><span class="p">,</span> <span class="n">rejected_rewards</span>
+</code></pre></div>
+<p>让我们把这几行代码和论文彻底焊死：</p>
+<ul>
+<li><strong>L70–76</strong>：算出了 <span class="arithmatex">\(\text{logits} = \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\)</span>。如果开启 <code>reference_free=True</code>，相当于假设参考模型是个均匀分布，所有回答概率相等，于是 <code>ref_logratios = 0</code>（但在实践中通常不如带参考模型稳健）。</li>
+<li>
+<p><strong>L82（DPO 核心一行）</strong>：当 <code>label_smoothing = 0.0</code> 时，第二项乘以 0 直接消失，剩下：
+  <div class="highlight"><pre><span></span><code><span class="n">losses</span> <span class="o">=</span> <span class="o">-</span><span class="n">F</span><span class="o">.</span><span class="n">logsigmoid</span><span class="p">(</span><span class="n">beta</span> <span class="o">*</span> <span class="n">logits</span><span class="p">)</span>
+</code></pre></div>
+<strong>这就是整篇 NeurIPS 2023 里程碑论文的 Eq. 7！</strong> 注意作者用了 <code>F.logsigmoid(x)</code> 而不是 <code>torch.log(torch.sigmoid(x))</code>，因为在数值计算上 <code>logsigmoid</code> 做了防溢出优化，当 <code>x</code> 是很大的负数时不会算出 <code>log(0) = -inf</code> 导致梯度变 <code>NaN</code>。</p>
+</li>
+<li>
+<p><strong>L84–85（隐式奖励监控）</strong>：
+  还记得论文里的隐式奖励定义 <span class="arithmatex">\(\hat{r}_\theta(x, y) = \beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}\)</span> 吗？这里完完整整地算了出来，并加上 <code>.detach()</code> 脱离计算图，专门用来给开发者监控“模型心里给好回答和坏回答各打了几分”！</p>
+</li>
+</ul>
+<h4 id="4-get_batch_metrics-train-wandb">4. <code>get_batch_metrics</code> 与 <code>train</code> 循环：梯度累积、梯度裁剪与 WandB 监控指标</h4>
+<p>在 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/trainers.py#L223-L270">trainers.py L223-270</a> 的 <code>get_batch_metrics</code> 中，除了把 SFT（<code>losses = -policy_chosen_logps</code>，L262）和 DPO 统一起来之外，还计算了四个<strong>黄金监控指标</strong>（L244-253）：</p>
+<ol>
+<li><strong><code>rewards/chosen</code></strong>（好回答的隐式奖励均值）：理想情况下应该稳步上升（或至少保持在相对高于 rejected 的位置）。</li>
+<li><strong><code>rewards/rejected</code></strong>（坏回答的隐式奖励均值）：理想情况下应该明显下降，变成越来越负的数。</li>
+<li><strong><code>rewards/margins</code></strong>（<span class="arithmatex">\(= \text{chosen\_rewards} - \text{rejected\_rewards}\)</span>）：<strong>最核心的进度条！</strong> 从 <code>0</code> 起步，健康训练时应该持续平稳增大，说明模型越来越能拉开好坏回答的差距。</li>
+<li><strong><code>rewards/accuracies</code></strong>（<code>chosen_rewards &gt; rejected_rewards</code> 的比例）：隐式奖励模型判断对偏好方向的准确率！从 <code>0.5</code> 起步，健康训练时在训练集上会爬升到 <code>0.85~0.95+</code>，在验证集（<code>eval</code>）上通常会稳定在 <code>0.65~0.75+</code>。</li>
+</ol>
+<p>而在 <code>train()</code> 主循环（<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/trainers.py#L355-L394">trainers.py L355-394</a>）里，有三个小白必懂的标准工程动作：</p>
+<ul>
+<li><strong>梯度累积（Gradient Accumulation，L360-365）</strong>：如果你的显卡显存不够，一次塞不下 <code>batch_size=64</code>，可以把 <code>gradient_accumulation_steps</code> 设为 <code>8</code>。代码会把一个大 batch 切成 8 个小 microbatch，每次算出 <code>loss / 8</code> 做一次 <code>.backward()</code> 把梯度先攒在显存里，攒够 8 次之后，才统一调用一次 <code>optimizer.step()</code> 更新权重，达到和真·大 batch 完全等价的数学效果！</li>
+<li><strong>梯度裁剪（Gradient Clipping，L369）</strong>：调用 <code>clip_grad_norm_(..., max_grad_norm=10.0)</code>，给梯度长度戴个紧箍咒，防止偶尔遇到一条奇葩脏样本产生巨大梯度把模型权重一步炸飞。</li>
+<li><strong>定期评估与存档（L291-353）</strong>：每练够 <code>eval_every</code> 条样本，就切到 <code>.eval()</code> 模式在测试集上跑一遍指标，并把 <code>policy.pt</code>、<code>optimizer.pt</code>、<code>scheduler.pt</code> 存进 <code>step-XXXX/</code> 文件夹；全部训完后再存一份到 <code>LATEST/</code>。</li>
+</ul>
+<hr/>
+<h3 id="55-utilspy-trainer">5.5 工具箱与多卡训练（<code>utils.py</code> + 三种 Trainer）：小白怎么选？</h3>
+<p>作者在 <code>trainers.py</code> 里一共写了三个 Trainer 类，继承关系非常简单：</p>
+<div class="highlight"><pre><span></span><code>BasicTrainer (基础全能版，单卡首选)
+ ├── FSDPTrainer (PyTorch 原生全分片数据并行，多卡主力)
+ └── TensorParallelTrainer (实验性张量并行，一般不推荐)
+</code></pre></div>
+<ul>
+<li><strong>单卡（比如笔记本 / 单张消费级显卡）</strong>：直接用默认的 <code>trainer=BasicTrainer</code>。即使有多张卡，它也能通过 <code>device_map='balanced'</code> 把模型按层劈开塞进多张卡里扩大显存（但不会并行加速）。</li>
+<li><strong>多卡集群（如 4×A100 / 8×A100）</strong>：用 <code>trainer=FSDPTrainer</code>，并强烈建议配合两个显存加速利器（见 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/trainers.py#L457-L485">trainers.py L457-485</a>）：<ul>
+<li><strong>混合精度</strong>：<code>model.fsdp_policy_mp=bfloat16</code>，官方实测可提速约 50%；</li>
+<li><strong>激活检查点（Activation Checkpointing）</strong>：<code>activation_checkpointing=true</code>，用“反向传播时重算前向激活值”的时间换取大幅显存节省，让你能在有限显存里塞下更大的 batch size。</li>
+<li><strong>关闭评估期生成</strong>：<code>sample_during_eval=false</code>，因为 FSDP 在生成文本时需要反复聚合全量参数，会非常慢。</li>
+</ul>
+</li>
+</ul>
+<hr/>
+<h2 id="vi-dpo">VI 从理论到实战：手把手应用 DPO（含避坑指南与调参手册）</h2>
+<p>看懂了原理和源码，现在让我们真正把它用起来！这一章会给你一套<strong>可以直接照抄的实战流程</strong>、<strong>接入自己数据集的最小模板</strong>，以及我逐行审阅这个仓库代码时专门替你挖出来的<strong>几个真实代码小坑</strong>。</p>
+<h3 id="61-sft-dpo">6.1 完整两阶段实战流程：为什么一定要先 SFT，再 DPO？</h3>
+<blockquote>
+<p><strong>Question</strong>：我手头直接有一个预训练基座模型（比如 Llama 或 GPT-2）和一份偏好数据集，能不能跳过 SFT，直接拿基座模型跑 DPO？</p>
+</blockquote>
+<p><strong>强烈不建议跳过 SFT！</strong> 看看原论文第 4 节和官方 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/README.md#L28">README.md L28</a> 的忠告：
+DPO 的数学推导有一个隐含前提——<strong>偏好数据 <span class="arithmatex">\((y_w, y_l)\)</span> 最好来自参考模型 <span class="arithmatex">\(\pi_{\text{ref}}\)</span> 自己的分布（in-distribution）</strong>。如果直接拿没做过 SFT 的预训练基座模型当 <span class="arithmatex">\(\pi_{\text{ref}}\)</span>，它根本没见过对话格式（<code>\n\nHuman: ... \n\nAssistant:</code>），对好回答和坏回答给出的概率都低得离谱，分布严重错位。
+所以，官方标准流程永远是两步走：</p>
+<h4 id="step-1-sft">Step 1：先跑 SFT（让模型先适应数据格式与分布）</h4>
+<p>官方多卡示例（以 Pythia-2.8B + Anthropic-HH 为例）：
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-u<span class="w"> </span>train.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">model</span><span class="o">=</span>pythia28<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">datasets</span><span class="o">=[</span>hh<span class="o">]</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">loss</span><span class="o">=</span>sft<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">exp_name</span><span class="o">=</span>anthropic_sft_pythia28<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">gradient_accumulation_steps</span><span class="o">=</span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">batch_size</span><span class="o">=</span><span class="m">64</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">eval_batch_size</span><span class="o">=</span><span class="m">32</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">trainer</span><span class="o">=</span>FSDPTrainer<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">sample_during_eval</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>model.fsdp_policy_mp<span class="o">=</span>bfloat16
+</code></pre></div></p>
+<p>跑完后，日志里会打印出本地保存路径，里面会有一个 <code>.../LATEST/policy.pt</code>。</p>
+<h4 id="step-2-dpo-sft">Step 2：再跑 DPO（加载刚刚训好的 SFT 权重）</h4>
+<p>把 <code>loss</code> 换成 <code>dpo</code>，指定 <code>loss.beta=0.1</code>，再把 <code>model.archive</code> 指向 Step 1 产出的 <code>policy.pt</code>：
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-u<span class="w"> </span>train.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">model</span><span class="o">=</span>pythia28<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">datasets</span><span class="o">=[</span>hh<span class="o">]</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">loss</span><span class="o">=</span>dpo<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>loss.beta<span class="o">=</span><span class="m">0</span>.1<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>model.archive<span class="o">=</span>/path/to/your/sft/LATEST/policy.pt<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">exp_name</span><span class="o">=</span>anthropic_dpo_pythia28<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">gradient_accumulation_steps</span><span class="o">=</span><span class="m">2</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">batch_size</span><span class="o">=</span><span class="m">64</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">eval_batch_size</span><span class="o">=</span><span class="m">32</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">trainer</span><span class="o">=</span>FSDPTrainer<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">sample_during_eval</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>model.fsdp_policy_mp<span class="o">=</span>bfloat16
+</code></pre></div></p>
+<blockquote>
+<p><strong>Tips（如果你只有单张 8GB~16GB 消费级显卡，比如 RTX 4060 / 5060，怎么先跑通最小实验？）</strong>：
+千万别一上来就跑 Pythia-2.8B 或 6.9B，显存会直接 OOM！新手练手强烈建议用 <strong>GPT-2 小模型 + <code>BasicTrainer</code> + <code>debug=true</code>（免去配置 WandB） + 少量样本</strong>先跑通全流程：
+<div class="highlight"><pre><span></span><code><span class="c1"># 1) 极速跑通 SFT（仅用 2000 条样本验证链路）</span>
+python<span class="w"> </span>-u<span class="w"> </span>train.py<span class="w"> </span><span class="nv">model</span><span class="o">=</span>blank_model<span class="w"> </span>model.name_or_path<span class="o">=</span>gpt2<span class="w"> </span><span class="nv">datasets</span><span class="o">=[</span>hh<span class="o">]</span><span class="w"> </span><span class="nv">loss</span><span class="o">=</span>sft<span class="w"> </span><span class="nv">exp_name</span><span class="o">=</span>test_gpt2_sft<span class="w"> </span><span class="nv">batch_size</span><span class="o">=</span><span class="m">8</span><span class="w"> </span><span class="nv">gradient_accumulation_steps</span><span class="o">=</span><span class="m">4</span><span class="w"> </span><span class="nv">eval_batch_size</span><span class="o">=</span><span class="m">8</span><span class="w"> </span><span class="nv">n_examples</span><span class="o">=</span><span class="m">2000</span><span class="w"> </span><span class="nv">n_eval_examples</span><span class="o">=</span><span class="m">64</span><span class="w"> </span><span class="nv">eval_every</span><span class="o">=</span><span class="m">1000</span><span class="w"> </span><span class="nv">trainer</span><span class="o">=</span>BasicTrainer<span class="w"> </span><span class="nv">sample_during_eval</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span>wandb.enabled<span class="o">=</span><span class="nb">false</span>
+
+<span class="c1"># 2) 加载 SFT 产出的 LATEST/policy.pt 跑通 DPO</span>
+python<span class="w"> </span>-u<span class="w"> </span>train.py<span class="w"> </span><span class="nv">model</span><span class="o">=</span>blank_model<span class="w"> </span>model.name_or_path<span class="o">=</span>gpt2<span class="w"> </span><span class="nv">datasets</span><span class="o">=[</span>hh<span class="o">]</span><span class="w"> </span><span class="nv">loss</span><span class="o">=</span>dpo<span class="w"> </span>loss.beta<span class="o">=</span><span class="m">0</span>.1<span class="w"> </span>model.archive<span class="o">=</span>.cache/&lt;你的用户名&gt;/test_gpt2_sft_xxx/LATEST/policy.pt<span class="w"> </span><span class="nv">exp_name</span><span class="o">=</span>test_gpt2_dpo<span class="w"> </span><span class="nv">batch_size</span><span class="o">=</span><span class="m">8</span><span class="w"> </span><span class="nv">gradient_accumulation_steps</span><span class="o">=</span><span class="m">4</span><span class="w"> </span><span class="nv">eval_batch_size</span><span class="o">=</span><span class="m">8</span><span class="w"> </span><span class="nv">n_examples</span><span class="o">=</span><span class="m">2000</span><span class="w"> </span><span class="nv">n_eval_examples</span><span class="o">=</span><span class="m">64</span><span class="w"> </span><span class="nv">eval_every</span><span class="o">=</span><span class="m">1000</span><span class="w"> </span><span class="nv">trainer</span><span class="o">=</span>BasicTrainer<span class="w"> </span><span class="nv">sample_during_eval</span><span class="o">=</span><span class="nb">false</span><span class="w"> </span>wandb.enabled<span class="o">=</span><span class="nb">false</span>
+</code></pre></div>
+等你亲眼看到第 0 步 DPO Loss 从 <code>0.693</code> 稳步下降、<code>rewards/accuracies</code> 爬升，再换大一点的模型或用现代生态库（如 HuggingFace <strong>TRL</strong> 的 <code>DPOTrainer</code> + <strong>LoRA/QLoRA</strong>，能在单张 8GB 显卡上轻松微调 7B 模型！）去跑生产级任务。</p>
+</blockquote>
+<hr/>
+<h3 id="62-10-preference_datasetspy">6.2 如何接入你自己的业务数据：10 分钟修改 <code>preference_datasets.py</code></h3>
+<p>假设你想用自己的客服对话、代码审查或写作风格数据来训 DPO，只需要在 <a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py">preference_datasets.py</a> 里做两件事：</p>
+<p><strong>第一步</strong>：照着 <code>get_hh</code> 写一个数据读取函数（比如从本地 JSONL 文件读取每条包含 <code>prompt</code>、<code>chosen</code>、<code>rejected</code> 的数据）：</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">get_my_data</span><span class="p">(</span><span class="n">split</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">silent</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">cache_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+    <span class="n">filepath</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"my_data_</span><span class="si">{</span><span class="n">split</span><span class="si">}</span><span class="s2">.jsonl"</span>  <span class="c1"># 准备 my_data_train.jsonl 和 my_data_test.jsonl</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">))</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+            <span class="n">row</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+            <span class="n">prompt</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">Human: "</span> <span class="o">+</span> <span class="n">row</span><span class="p">[</span><span class="s2">"prompt"</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">Assistant:"</span>
+            <span class="n">chosen</span> <span class="o">=</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">row</span><span class="p">[</span><span class="s2">"chosen"</span><span class="p">]</span>
+            <span class="n">rejected</span> <span class="o">=</span> <span class="s2">" "</span> <span class="o">+</span> <span class="n">row</span><span class="p">[</span><span class="s2">"rejected"</span><span class="p">]</span>
+            <span class="n">n_responses</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">prompt</span><span class="p">][</span><span class="s2">"responses"</span><span class="p">])</span>
+            <span class="n">data</span><span class="p">[</span><span class="n">prompt</span><span class="p">][</span><span class="s2">"pairs"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">n_responses</span><span class="p">,</span> <span class="n">n_responses</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+            <span class="n">data</span><span class="p">[</span><span class="n">prompt</span><span class="p">][</span><span class="s2">"responses"</span><span class="p">]</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">chosen</span><span class="p">,</span> <span class="n">rejected</span><span class="p">])</span>
+            <span class="n">data</span><span class="p">[</span><span class="n">prompt</span><span class="p">][</span><span class="s2">"sft_target"</span><span class="p">]</span> <span class="o">=</span> <span class="n">chosen</span>
+    <span class="k">return</span> <span class="n">data</span>
+</code></pre></div>
+<p><strong>第二步</strong>：在 <code>get_dataset()</code>（<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py#L163-L177">preference_datasets.py L163-177</a>）里加一个分支注册它：</p>
+<div class="highlight"><pre><span></span><code><span class="k">elif</span> <span class="n">name</span> <span class="o">==</span> <span class="s1">'my_data'</span><span class="p">:</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">get_my_data</span><span class="p">(</span><span class="n">split</span><span class="p">,</span> <span class="n">silent</span><span class="o">=</span><span class="n">silent</span><span class="p">,</span> <span class="n">cache_dir</span><span class="o">=</span><span class="n">cache_dir</span><span class="p">)</span>
+</code></pre></div>
+<p>之后在命令行直接传 <code>datasets=[my_data]</code> 就能无缝训练 SFT 和 DPO 了！</p>
+<hr/>
+<h3 id="63">6.3 核心超参数调优与“看曲线诊断”指南</h3>
+<p>DPO 虽然比 PPO 好调十倍，但掌握下面这 4 个核心超参的脾气，能让你少走 90% 的弯路：</p>
+<ol>
+<li><strong><code>loss.beta</code>（最核心超参，推荐起步值 <code>0.1</code>）</strong>：<ul>
+<li>常用区间：<code>0.1 ~ 0.5</code>。</li>
+<li>数据集质量高、想让模型风格转变明显（如对话、情感）：选偏小的 <code>0.1</code>。</li>
+<li>数据集有噪声、或生怕模型忘掉原有代码/数学推理能力：调大到 <code>0.2 ~ 0.5</code>，把橡皮筋拉紧。</li>
+</ul>
+</li>
+<li><strong><code>lr</code>（学习率，默认 <code>5e-7</code>）</strong>：<ul>
+<li>DPO 对学习率比较敏感，全参数微调通常在 <code>1e-7 ~ 1e-6</code> 之间；如果你在外部框架里用 LoRA 微调，因为只改少量适配器参数，学习率通常需要放大到 <code>5e-6 ~ 5e-5</code>。</li>
+</ul>
+</li>
+<li><strong><code>n_epochs</code>（训练轮数，默认 <code>1</code>）</strong>：<ul>
+<li>宁少勿多！DPO 非常容易在 1~2 个 epoch 内就迅速过拟合偏好数据。通常 1 个 epoch 效果就最好，最多不超过 2~3 个 epoch。</li>
+</ul>
+</li>
+<li><strong>看懂训练曲线（体检手册）</strong>：<ul>
+<li><strong>健康曲线</strong>：<code>loss/train</code> 从 <code>0.693</code> 平滑下降；<code>rewards/margins</code> 稳步上升；<code>rewards/accuracies</code> 训练集升向 <code>0.9+</code>、验证集升向 <code>0.7+</code>。</li>
+<li><strong>危险信号（过拟合 / 崩坏）</strong>：如果发现 <code>logps/chosen</code> 和 <code>logps/rejected</code> <strong>双双暴跌</strong>（都在狂掉，只是坏回答掉得比好回答更快），虽然 <code>margin</code> 和 <code>loss</code> 看起来还在变好，但模型可能已经开始丧失生成好回答的能力了！这时候要立刻<strong>调小学习率、调大 <code>beta</code>、减少 epoch，或者开启 <code>label_smoothing</code>（cDPO）</strong>。</li>
+</ul>
+</li>
+</ol>
+<hr/>
+<h3 id="64-3">6.4 真实踩坑清单：这个官方仓库里藏着 3 个隐藏小坑！</h3>
+<p>在逐行读完 <a href="https://github.com/eric-mitchell/direct-preference-optimization"><code>direct-preference-optimization</code></a> 的源码后，我专门替你标出三个<strong>官方 README 没明说、但你一运行就可能撞上的真坑</strong>：</p>
+<ol>
+<li><strong>Windows 运行直接报 <code>ModuleNotFoundError: No module named 'resource'</code></strong><ul>
+<li><strong>定位</strong>：<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/train.py#L15">train.py L15</a> 顶部写了 <code>import resource</code>，而它其实只在多卡 FSDP 模式（L108-109 调整 Linux 文件描述符上限）里才用到。</li>
+<li><strong>解法</strong>：如果你在 Windows 上直接跑单卡 <code>BasicTrainer</code>，把 <code>import resource</code> 挪进 <code>if 'FSDP' in config.trainer:</code> 分支内部即可（或者在 WSL2 / Linux 环境中运行）。</li>
+</ul>
+</li>
+<li><strong>不传 <code>model=...</code> 时 Hydra 会报错找不到 <code>blank_model_fp32</code></strong><ul>
+<li><strong>定位</strong>：<a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/config/config.yaml#L90">config/config.yaml L90</a> 默认写的是 <code>- model: blank_model_fp32</code>，但 <code>config/model/</code> 目录下实际文件名叫 <code>blank_model.yaml</code>。</li>
+<li><strong>解法</strong>：命令行始终显式传 <code>model=blank_model</code>（或 <code>model=gpt2-large</code>、<code>model=pythia28</code> 等已有配置名）。</li>
+</ul>
+</li>
+<li><strong>README 说传 <code>loss=ipo</code> 可跑 IPO，但缺少 <code>config/loss/ipo.yaml</code></strong><ul>
+<li><strong>定位</strong>：<code>trainers.py</code> 里确实写好了 IPO 的 Loss（L78-79），但 <code>config/loss/</code> 目录下只放了 <code>dpo.yaml</code> 和 <code>sft.yaml</code>。</li>
+<li><strong>解法</strong>：如果想体验 IPO，在 <code>config/loss/</code> 下新建一个 <code>ipo.yaml</code>，写上两行 <code>name: ipo</code> 和 <code>beta: ???</code> 即可生效。</li>
+</ul>
+</li>
+</ol>
+<hr/>
+<h2 id="vii-dpo">VII 前沿演进与生态应用：DPO 之后的世界</h2>
+<p>2023 年 5 月 DPO 发表后，立刻引爆了整个大模型后训练（Post-Training）社区。研究者们在大量实践里逐渐摸清了 DPO 的脾气和短板，也顺势长出了一整棵繁茂的“<strong>直接对齐算法家族树</strong>”。了解它们，你就能把 DPO 放进 2024–2026 年的完整技术版图里。</p>
+<h3 id="1-cdpo-ipo">1. 官方仓库已内置的两个改进：cDPO 与 IPO</h3>
+<p>你已经在 <code>trainers.py</code> 的 <code>preference_loss</code> 里见过它们俩的身影了：</p>
+<ul>
+<li>
+<p><strong>cDPO（Conservative DPO，保守 DPO，Eric Mitchell, 2023）</strong>：</p>
+<ul>
+<li><strong>解决什么痛点？</strong> 原版 DPO 假设人类标注的偏好对 100% 绝对正确。可现实中人类标注员经常犯错、甚至意见相左（比如有 10% 的偏好对其实是标反的）。原版 DPO 遇到错标样本会拼命往错误方向猛拉。</li>
+<li><strong>怎么做？</strong> 引入标签平滑参数 <span class="arithmatex">\(\epsilon \in (0, 0.5)\)</span>（代码里的 <code>loss.label_smoothing</code>，比如 <code>0.1</code>），把损失改成正反两项的加权平均：
+  $<span class="arithmatex">\(\mathcal{L}_{\text{cDPO}} = -(1-\epsilon)\log \sigma(\beta h) - \epsilon \log \sigma(-\beta h)\)</span>$
+  翻译成人话就是：“<strong>留三分余地，不要把概率推到 100% 绝对死磕，防止被脏数据带偏。</strong>”</li>
+</ul>
+</li>
+<li>
+<p><strong>IPO（Identity Preference Optimization，DeepMind, 2023）</strong>：</p>
+<ul>
+<li><strong>解决什么痛点？</strong> DeepMind 团队从理论上证明了原版 DPO 的一个微妙隐患：因为 <span class="arithmatex">\(-\log \sigma(z)\)</span> 只有在 <span class="arithmatex">\(z \to +\infty\)</span> 时才取最小值 0，只要训练够久，DPO 总想把好回答和坏回答的差距拉到无穷大——哪怕有 <span class="arithmatex">\(\beta\)</span> 约束，在有限数据上依然可能过拟合，把坏回答概率彻底打成 0 而忽略了 KL 约束！</li>
+<li><strong>怎么做？</strong> 把交叉熵换成一个带固定目标间距的<strong>均方误差（平方损失）</strong>（对应 <code>trainers.py</code> L79）：
+  $<span class="arithmatex">\(\mathcal{L}_{\text{IPO}} = \left( \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)} - \frac{1}{2\beta} \right)^2\)</span>$
+  翻译成人话就是：“<strong>好坏回答的差距拉到 <span class="arithmatex">\(\frac{1}{2\beta}\)</span> 就见好就收，拉过头反而要扣分！</strong>”</li>
+</ul>
+</li>
+</ul>
+<h3 id="2-ktoorposimpoonline-dpo-grpo">2. 现代对齐家族一览：KTO、ORPO、SimPO、Online DPO 与 GRPO</h3>
+<p>为了帮你快速建立全局视野，用“一句话抓核心思想”的方式速览 DPO 之后的五大代表工作：</p>
+<ul>
+<li>
+<p><strong>KTO（Kahneman-Tversky Optimization，2024）：不需要成对比较，只要“点赞 / 点踩”就能对齐</strong>
+  借鉴行为经济学的前景理论（人类对损失比收益更敏感），哪怕你手头只有零散的“好回答”和“坏回答”（没有配对成同一个问题的 <span class="arithmatex">\((y_w, y_l)\)</span>），也能直接做偏好优化，大幅降低了数据采集门槛。</p>
+</li>
+<li>
+<p><strong>ORPO（Odds Ratio Preference Optimization，2024）：把 SFT 和偏好对齐合并成一步</strong>
+  在常规 SFT 损失后面直接加一个基于“几率比（Odds Ratio）”的惩罚项，<strong>既不需要参考模型 <span class="arithmatex">\(\pi_{\text{ref}}\)</span>，也不需要分两阶段训练</strong>，省内存又省步骤。</p>
+</li>
+<li>
+<p><strong>SimPO（Simple Preference Optimization，2024）：去掉参考模型 + 长度归一化</strong>
+  指出了原版 DPO 的两个痛点：第一，需要额外存一份参考模型占显存；第二，对数概率求和（sum）让模型天然偏向生成更啰嗦的回答。SimPO 直接用<strong>平均对数概率（长度归一化）</strong>当作隐式奖励，再加一个目标间隔 <span class="arithmatex">\(\gamma\)</span>，既不用参考模型，在评测榜上还常常反超原版 DPO。</p>
+</li>
+<li>
+<p><strong>Iterative / Online DPO（迭代 / 在线 DPO，2024）</strong>：<strong>给离线 DPO 装上“在线纠错引擎”</strong>
+  原版 DPO 只在静态旧数据上训（Off-policy），训着训着模型分布变了，旧数据里的错误它已经不犯了，新冒出来的错误数据里却没有。Iterative DPO 每隔一段时间就用<strong>当前最新模型自己重新采样回答</strong>，让裁判模型或规则重新挑出好坏对，再继续跑 DPO——这是 Llama 3、Qwen 等顶尖开源模型后训练中的核心实战利器！</p>
+</li>
+<li>
+<p><strong>GRPO（Group Relative Policy Optimization，DeepSeekMath / DeepSeek-R1, 2024–2025）</strong>：<strong>当任务有明确客观对错时，强化学习王者归来</strong>
+  在数学解题、代码生成这类能用编译器或标准答案<strong>客观验证对错</strong>的推理任务里，DeepSeek 用 GRPO 去掉了 PPO 里最占显存的 Critic 模型（改用同一道题采样一组回答的组内平均分当基线），让大模型通过大规模在线试错涌现出了惊人的长思维链（CoT）推理能力。</p>
+</li>
+</ul>
+<h3 id="3-dpo-dpo-rl">3. DPO 的边界与局限：什么时候用 DPO，什么时候还是得用在线 RL？</h3>
+<p>到这里，一言以蔽之：</p>
+<ul>
+<li><strong>优先选 DPO（或 SimPO / Iterative DPO）的场景</strong>：<ul>
+<li>你的目标偏向<strong>风格、语气、安全性、摘要质量、通用对话体验</strong>等主观偏好；</li>
+<li>算力有限（没有几十上百张卡跑复杂 RL 采样基础设施）；</li>
+<li>你已经有一份较高质量的静态偏好对数据（或者能用强模型当裁判构造出偏好对），希望快速、稳定、低成本地提升模型体验。</li>
+</ul>
+</li>
+<li><strong>需要考虑在线 RL（PPO / GRPO / RLVR）的场景</strong>：<ul>
+<li>任务有<strong>精准可验证的客观奖励</strong>（如数学题答案验证、代码单元测试通过率、工具调用是否成功）；</li>
+<li>你希望模型突破现有数据的能力上限，通过<strong>大规模在线自主探索</strong>学会前所未有的复杂推理策略，而不是仅仅在已有回答分布里做偏好排序。</li>
+</ul>
+</li>
+</ul>
+<hr/>
+<h2 id="reference">Reference</h2>
+<p>[1] <strong>DPO 原论文</strong>：Rafael Rafailov, Archit Sharma, Eric Mitchell, Stefano Ermon, Christopher D. Manning, and Chelsea Finn. <em>Direct Preference Optimization: Your Language Model is Secretly a Reward Model</em>. NeurIPS 2023. <a href="https://arxiv.org/abs/2305.18290">arXiv:2305.18290</a></p>
+<p>[2] <strong>经典 RLHF / InstructGPT</strong>：Long Ouyang et al. <em>Training language models to follow instructions with human feedback</em>. NeurIPS 2022. <a href="https://arxiv.org/abs/2203.02155">arXiv:2203.02155</a></p>
+<p>[3] <strong>摘要任务 RLHF 基石</strong>：Nisan Stiennon et al. <em>Learning to summarize from human feedback</em>. NeurIPS 2020. <a href="https://arxiv.org/abs/2009.01325">arXiv:2009.01325</a></p>
+<p>[4] <strong>PPO 算法</strong>：John Schulman et al. <em>Proximal Policy Optimization Algorithms</em>. 2017. <a href="https://arxiv.org/abs/1707.06347">arXiv:1707.06347</a></p>
+<p>[5] <strong>Bradley-Terry 偏好模型</strong>：Ralph Allan Bradley and Milton E. Terry. <em>Rank Analysis of Incomplete Block Designs: I. The Method of Paired Comparisons</em>. Biometrika, 1952.</p>
+<p>[6] <strong>cDPO（Conservative DPO）</strong>：Eric Mitchell. <em>A Note on DPO with Noisy Preferences &amp; Relationship to IPO</em>. 2023. <a href="https://ericmitchell.ai/cdpo.pdf">ericmitchell.ai/cdpo.pdf</a></p>
+<p>[7] <strong>IPO（Identity Preference Optimization）</strong>：Mohammad Gheshlaghi Azar et al. <em>A General Theoretical Paradigm to Understand Learning from Human Preferences</em>. AISTATS 2024. <a href="https://arxiv.org/abs/2310.12036">arXiv:2310.12036</a></p>
+<p>[8] <strong>KTO</strong>：Kawin Ethayarajh et al. <em>KTO: Model Alignment as Prospect Theoretic Optimization</em>. ICML 2024. <a href="https://arxiv.org/abs/2402.01306">arXiv:2402.01306</a></p>
+<p>[9] <strong>ORPO</strong>：Jiwoo Hong, Noah Lee, and James Thorne. <em>ORPO: Monolithic Preference Optimization without Reference Model</em>. EMNLP 2024. <a href="https://arxiv.org/abs/2403.07691">arXiv:2403.07691</a></p>
+<p>[10] <strong>SimPO</strong>：Yu Meng, Mengzhou Xia, and Danqi Chen. <em>SimPO: Simple Preference Optimization with a Reference-Free Reward</em>. NeurIPS 2024. <a href="https://arxiv.org/abs/2405.14734">arXiv:2405.14734</a></p>
+<p>[11] <strong>GRPO / DeepSeekMath</strong>：Zhihong Shao et al. <em>DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</em>. 2024. <a href="https://arxiv.org/abs/2402.03300">arXiv:2402.03300</a></p>
+<p>[12] <strong>官方代码仓库索引</strong>：</p>
+<ul>
+<li><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/README.md">README.md</a></li>
+<li><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/train.py">train.py</a></li>
+<li><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/trainers.py">trainers.py</a></li>
+<li><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/preference_datasets.py">preference_datasets.py</a></li>
+<li><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/utils.py">utils.py</a></li>
+<li><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/config/config.yaml">config/config.yaml</a></li>
+<li><a href="https://github.com/eric-mitchell/direct-preference-optimization/blob/main/config/loss/dpo.yaml">config/loss/dpo.yaml</a></li>
+</ul></article>
+</div>
+<div class="reader-end"><a href="./#learning">回到学习目录</a><a href="#main">回到篇首 ↑</a></div>
+</main><footer><span>© 2026 胡登涛 · Dengtao Hu</span><a href="../">回到主页</a></footer>
+</body></html>
